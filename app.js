@@ -10,15 +10,71 @@ const tags=c=>`<span>${icon('person',16)}${c.age} anos</span><span>${icon('weigh
 const dialog=$('modal');
 let s,idx,tab,sec,chapter=0,beep=false,audio,lastBeat=0,completed={};
 try{completed=JSON.parse(localStorage.getItem('iot-v1')||'{}')||{};}catch{}
+let config=settingsFor(),timer,stamp,drug='',aim=false,visibleVitals,notice='';
+try{config=settingsFor(JSON.parse(localStorage.getItem('iot-settings')));}catch{}
+const hard=()=>config.mode==='hard';
+const paused=()=>dialog.open||s.stage==='done'||document.hidden;
 function start(i){
-  idx=i;s=createCase(cases[i]);sec=0;tab=0;closeDialog();update();
+  idx=i;s=createCase(cases[i]);sec=0;tab=0;drug='';aim=false;notice='';
+  timer=newClock(config.limit);stamp=performance.now();
+  if($('command'))$('command').value='';
+  closeDialog();update();
+}
+function preferences(){
+  const restarting=s.log.length>0&&s.stage!=='done';
+  show('Configurações',`<form id="preferences"><h3>Modo de jogo</h3>
+    <label class="choice"><input type="radio" name="mode" value="easy" ${hard()?'':'checked'}><span><b>Fácil</b><small>Selecione condutas e consulte o guia e as dicas.</small></span></label>
+    <label class="choice"><input type="radio" name="mode" value="hard" ${hard()?'checked':''}><span><b>Difícil</b><small>Digite uma conduta por vez, sem alternativas ou dicas. O jogo reconhece termos e sinônimos em português.</small></span></label>
+    <h3>Tempo por decisão</h3>
+    <label class="item"><input type="checkbox" id="timed" ${config.limit?'checked':''}>Ativar contagem regressiva</label>
+    <label class="row">Segundos por decisão<input type="number" id="seconds" required min="15" max="300" value="${config.limit||90}" ${config.limit?'':'disabled'}></label>
+    <p>De 15 a 300 segundos. O tempo se renova quando você avança. Durante a laringoscopia, o limite é de até 30 segundos para a tentativa inteira. Se o tempo acabar, a equipe assume e o caso termina.</p>
+    <small>Os limites são regras de treino. Diálogos e abas em segundo plano pausam o jogo.</small>
+    <button class="order primary" type="submit">${restarting?'Salvar e reiniciar este caso':'Salvar configurações'}</button>
+    ${button('close','Cancelar','order')}</form>`,'settings');
 }
 function navigation(){
-  $('navigation').innerHTML=button('home',icon('sim')+'Simulador','selected')+button('cases',icon('cases')+'Casos clínicos')+button('guide',icon('guide')+'Guia de IOT');
+  document.body.classList.toggle('hard',hard());
+  $('navigation').innerHTML=button('home',icon('sim')+'Simulador','selected')+button('cases',icon('cases')+'Casos clínicos')+(!hard()?button('guide',icon('guide')+'Guia de IOT'):'')+button('settings',icon('settings')+'Configurações');
   $('options').innerHTML=ib(beep?'volume':'mute','sound',beep?'Silenciar monitor':'Ativar som do monitor')+ib('full','full','Alternar tela cheia');
-  $('time').innerHTML=icon('clock',18)+'<strong id="elapsed">'+clock(sec)+'</strong>'+ib('pause','pause','Pausar simulação')+ib('reset','restart','Reiniciar caso');
-  $('bar').innerHTML=shortcuts.map(([i,name],k)=>button('tab:'+(k+1),icon(i,26)+'<span>'+name+'</span><kbd>'+(k+1)+'</kbd>',(tab===k+1?'active ':'')+(k===6&&!s.flags.confirmed?'idle':''))).join('');
-  $('tools').innerHTML=button('hint',icon('tip',18)+'Dica')+button('history',icon('history',18)+'Registro'+(s.log.length?' · '+s.log.length:''));
+  $('time').innerHTML=icon('clock',18)+'<div><small>'+(s.stage==='done'?'Total':config.limit?(s.stage==='scope'?'Tentativa':'Decisão'):'Total')+'</small><strong id="elapsed"></strong></div>'+ib('pause','pause','Pausar simulação')+ib('reset','restart','Reiniciar caso');
+  paintTime();
+  if(hard()){
+    if(!$('commandForm'))$('bar').innerHTML='<form id="commandForm"><span>Difícil</span><input type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" id="command" aria-label="Conduta" placeholder="Digite sua conduta"><button type="submit">Enviar '+icon('next',18)+'</button></form>';
+    if($('command'))$('command').disabled=s.stage==='done';
+  }else $('bar').innerHTML=shortcuts.map(([i,name],k)=>button('tab:'+(k+1),icon(i,26)+'<span>'+name+'</span><kbd>'+(k+1)+'</kbd>',(tab===k+1?'active ':'')+(k===6&&!s.flags.confirmed?'idle':''))).join('');
+  $('tools').innerHTML=(hard()?'':button('hint',icon('tip',18)+'Dica'))+button('history',icon('history',18)+'Registro'+(s.log.length?' · '+s.log.length:''));
+}
+function message(){
+  return notice||(hard()&&s.stage!=='done'?s.log.at(-1)?.fact:s.message)||'';
+}
+function paintTime(){
+  const counter=$('elapsed');
+  if(!counter)return;
+  const countdown=config.limit&&s.stage!=='done';
+  const remaining=Math.ceil(timer.until-timer.elapsed);
+  counter.textContent=clock(countdown?remaining:sec);
+  $('time').classList.toggle('urgent',!!countdown&&remaining<=10);
+}
+function paintVitals(){
+  visibleVitals=readings(s,sec);
+  const [hr,sat,rr,sys,dia,et]=visibleVitals;
+  [hr,sat,rr,sys+'/'+dia,et??'—'].forEach((v,i)=>{
+    const el=$('v'+i);
+    if(el)el.textContent=v;
+  });
+}
+function sync(){
+  const now=performance.now(),dt=(now-stamp)/1000;stamp=now;
+  if(paused())return;
+  const expired=tick(timer,dt),next=Math.floor(timer.elapsed);
+  if(next!==sec||expired){sec=next;paintTime();paintVitals();}
+  if(expired){
+    const hint=suggest(s)[1];
+    act(s,'timeout',null,sec);
+    s.message+=' À revoir par la suite — '+hint;
+    tab=0;update();report();return true;
+  }
 }
 function update(){
   navigation();
@@ -33,18 +89,29 @@ function update(){
     ${i<3?'<canvas width="340" height="108"></canvas>':''}
     <b id="v${i}" class="${(i===1&&s.v[1]<92)||(i===4&&s.v[5]===0)?'alarm':''}">${i===3?s.v[3]+'/'+s.v[4]:s.v[i===4?5:i]??'—'}</b></div>`).join('')+(s.v[5]!==null?'<canvas id="capno" width="500" height="55"></canvas>':'');
   document.body.classList.toggle('in-action',!!tab);
-  $('feedback').innerHTML=!tab&&s.message?button('history',icon(s.wrong?'alert':'check',20)+s.message,s.wrong?'warning':''):'';
-  drawPanel();
+  $('feedback').innerHTML=!tab&&message()?button('history',icon(s.wrong||notice?'alert':'check',20)+message(),s.wrong||notice?'warning':''):'';
+  paintVitals();drawPanel();
 }
 function examTable(){
   return '<div class="exam">'+s.c.exam.map((val,i)=>'<div><b>'+'ABCDE'[i]+'</b>'+val+'</div>').join('')+'</div>';
 }
+function scopePanel(){
+  const poor=s.poor,done=s.stage==='verify';
+  const info=poor?'Visibilité insuffisante':done?'Après passage':!s.positioned?'Toque na valécula para posicionar a lâmina.':!s.lifted?'Lâmina posicionada.':'Toque na abertura glótica para passar o tubo.';
+  return '<div class="camera"><div><i></i> VÍDEO · '+pad(s.attempts)+' / 02 <span>'+s.c.name+' · '+s.c.kg+' kg</span></div>'+
+    airway({positioned:s.positioned,lifted:s.lifted,poor,blind:s.c.event==='blind',passed:done,hard:hard(),aim})+'</div>'+
+    (hard()?(aim||!poor&&!s.positioned?'<small>Selecione o ponto anatômico na imagem.</small>':''):
+    '<p>'+info+'</p>'+(done?order('verify','Checar capnografia, tórax, ausculta e profundidade',true):
+    (s.positioned&&!s.lifted?order('lift','Elevar a lâmina sem alavancar',true):'')+order('abort','Interromper tentativa')));
+}
 function drawPanel(){
   const el=$('actions');el.hidden=!tab;
-  if(!tab){$('time').style.visibility='visible';return;}
+  el.className='glass'+(tab===4?' wide':tab===6&&['scope','verify'].includes(s.stage)?' scopeView':'');
+  if(!tab){el.innerHTML='';return;}
   const {c,flags:f,stage}=s;
   let body='';
-  switch(tab){
+  if(hard()&&tab===1)body=examTable();
+  else switch(tab){
     case 1:
       body=(!f.exam?'<p>Verifique via aérea, respiração, circulação, estado neurológico e exposição.</p>'+order('exam','Avaliar ABCDE',true):examTable())+
        (!f.plan?'<h3>Qual é a sua conduta?</h3>'+order('iot','Indicar IOT em sequência rápida')+order('support','Manter suporte sem IOT'):order('finish','Reavaliar e concluir atendimento',true));break;
@@ -52,15 +119,10 @@ function drawPanel(){
       body='<p>Observe a expansão do tórax e a resposta no monitor.</p>'+order('oxygen','Ofertar O₂ sem pressão positiva')+order('bag',stage==='rescue'?'Reoxigenar e mudar a estratégia':'Abrir via aérea e ventilar com bolsa e máscara a duas pessoas')+order('prep','Posicionar, pré-oxigenar e fazer checagem final');break;
     case 3:
       body='<p>Defina quem assume a via aérea, o preparo de medicações, o material e o resgate.</p>'+order('team',f.team?'Reconfirmar funções':'Chamar ajuda e delegar funções',true)+button('tab:4','Solicitar materiais à enfermagem'+icon('next'),'order');break;
-    case 4:
-      body='<p>Selecione os itens para o técnico conferir.</p>'+materials.map((m,i)=>`<label class="item"><input type="checkbox" value="${i}" ${s.gear.includes(i)?'checked':''} ${f.gear?'disabled':''}>${m}</label>`).join('')+
-      '<label class="row">Tubo com cuff<select id="tube" '+(f.gear?'disabled':'')+'><option value="0">Calibre</option>'+[3,3.5,4,4.5,5,5.5,6,6.5].map(t=>'<option value="'+t+'" '+(s.tube===t?'selected':'')+'>'+t.toFixed(1).replace('.',',')+' mm</option>').join('')+'</select></label>'+(f.gear?'<p>Pedido conferido pela equipe.</p>':order('gear','Enviar pedido',true));break;
-    case 5:
-      body='<p>Escolhas supervisionadas. Doses individualizadas pela equipe do caso.</p><h3>Sequência rápida</h3>'+order('induce','Induzir com cetamina')+order('block','Bloquear com rocurônio')+order('sedate','Iniciar sedoanalgesia pós-IOT')+'<h3>Tratamento e observação</h3>'+Object.entries(plans).map(([k,v])=>order(k,v)).join('');break;
+    case 4:body=gearPanel();break;
+    case 5:body=medicines();break;
     case 6:
-      if(stage==='scope'){
-        body=larynx(s.lifted,s.poor)+(!s.lifted?order('lift','Elevar a lâmina sem alavancar'):'')+order('abort','Interromper tentativa');
-      }else if(stage==='verify')body=order('verify','Checar capnografia, tórax, ausculta e profundidade',true);
+      if(['scope','verify'].includes(stage))body=scopePanel();
       else if(stage==='deep')body=order('reposition','Corrigir profundidade com especialista e reconfirmar',true);
       else if(f.confirmed)body='<p>Posição confirmada. Continue monitorando a curva e a marca nos lábios.</p>'+button('tab:7','Abrir ventilador','order');
       else body='<p>Confira o plano de resgate e a oxigenação antes de instrumentar a via aérea.</p>'+order('scope','Iniciar laringoscopia',true);
@@ -68,24 +130,24 @@ function drawPanel(){
     case 7: body=ventilator();break;
   }
   const [ic,title]=shortcuts[tab-1];
-  const next=suggest(s)[0];
-  el.innerHTML='<div class="heading">'+icon(ic,23)+title+button('chart',c.age+' anos · '+c.kg+' kg','mini','Prontuário de '+c.name)+ib('close','close','Fechar painel')+'</div><div class="content">'+
-   (s.message?'<div role="status" class="note '+(s.wrong?'warning':'')+'">'+s.message+'</div>':'')+body+
+  const next=hard()||drug?0:suggest(s)[0];
+  el.innerHTML='<div class="heading">'+icon(ic,23)+title+button('chart',c.age+' anos · '+c.kg+' kg','mini','Prontuário de '+c.name)+(stage==='scope'?'':ib('close','close','Fechar painel'))+'</div><div class="content">'+
+   (message()?'<div role="status" class="note '+(s.wrong||notice?'warning':'')+'">'+message()+'</div>':'')+body+
    (s.log.length&&next&&next!==tab?button('tab:'+next,'Continuar em '+shortcuts[next-1][1]+icon('next',16),'jump'):'')+'</div>';
   el.querySelector('.content').scrollTop=0;
   if($('vc')) refreshVent();
-  $('time').style.visibility=el.getBoundingClientRect().top<$('time').getBoundingClientRect().bottom+6?'hidden':'visible';
 }
 function ventilator(){
   if(!s.flags.confirmed)return '<p>Em espera. A configuração fica disponível após confirmar a posição do tubo.</p>'+button('tab:6','Abrir intubação','order');
   if(s.stage==='disconnect')return order('dopes','Ventilar manualmente com O₂ e revisar DOPES',true)+order('ignore','Apenas aumentar a FiO₂');
+  if(hard())return '<div class="manual"><h3>VCV</h3>'+[['vt','VC (mL/kg)'],['rate','FR (ciclos/min)'],['peep','PEEP (cmH₂O)'],['oxygen','FiO₂ (%)']].map(([k,label])=>'<label class="row">'+label+'<input type="text" inputmode="decimal" id="'+k+'" value="'+(s.vent?.[k]??'')+'"></label>').join('')+'</div>'+order('vent','Aplicar parâmetros',true);
   const preset=s.vent||{vt:6,rate:16,peep:5,oxygen:100};
   return '<div class="vent"><h3>VCV • Volume controlado</h3><div id="vc"></div>'+
     [['vt','VC','mL/kg',4,10,0.5],['rate','FR','ciclos/min',10,34,1],['peep','PEEP','cmH₂O',3,10,1],['oxygen','FiO₂','%',21,100,1]].map(([k,label,unit,min,max,step])=>
     `<label>${label}<output id="o${k}"></output><input type="range" aria-label="${label}" id="${k}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${preset[k]}"></label>`).join('')+'</div>'+order('vent','Aplicar parâmetros',true);
 }
 function ventValues(){
-  return Object.fromEntries(['vt','rate','peep','oxygen'].map(key=>[key,+$(key).value]));
+  return Object.fromEntries(['vt','rate','peep','oxygen'].map(key=>[key,numberInput($(key).value)]));
 }
 function refreshVent(){
   const v=ventValues();
@@ -93,27 +155,43 @@ function refreshVent(){
   $('vc').textContent='VC '+(v.vt*s.c.kg).toLocaleString('pt-BR')+' mL  ·  '+(v.vt*s.c.kg*v.rate/1000).toFixed(2).replace('.',',')+' L/min';
 }
 function show(title,body,kind=''){
+  if(sync())return;
 
   dialog.className=kind;
   dialog.innerHTML='<div class="heading"><h2 id="title">'+title+'</h2>'+ib('close','close','Fechar')+'</div><section>'+body+'</section>';
   if(!dialog.open) dialog.showModal();
   dialog.scrollTop=0;
 }
-function closeDialog(){dialog.close();}
+function closeDialog(){dialog.close();stamp=performance.now();}
 function historyList(){
-  return s.log.length?'<ol>'+s.log.slice().reverse().map(l=>'<li><small>'+clock(l.time)+' · FC '+l.v[0]+' · SpO₂ '+l.v[1]+'% '+(l.loss?' · −'+l.loss+' pontos':'')+'</small><p class="'+(l.loss?'warning':'')+'">'+l.msg+'</p></li>').join('')+'</ol>':'<p>Nenhuma ação registrada. Use os controles na base da tela para iniciar o atendimento.</p>';
+  return s.log.length?'<ol>'+s.log.slice().reverse().map(l=>'<li><small>'+clock(l.time)+' · FC '+l.v[0]+' · SpO₂ '+l.v[1]+'% '+(l.loss?' · −'+l.loss+' pontos':'')+'</small><p class="'+(l.loss?'warning':'')+'">'+(hard()&&s.stage!=='done'?l.fact:l.msg)+'</p></li>').join('')+'</ol>':'<p>Nenhuma ação registrada.</p>';
 }
 function report(){
-  show(s.failed?'Resgate pela equipe':'Atendimento concluído',
+  show(s.timeout?'Tempo esgotado':s.failed?'Resgate pela equipe':'Atendimento concluído',
     '<div class="result">'+s.score+' / 100</div><p>'+s.c.title+' · '+clock(sec)+' · '+s.attempts+' tentativa(s) de IOT</p><h3>Discussão do caso</h3><p>'+s.c.reason+'</p><p>'+s.message+'</p>'+
+    (s.failed?'<p class="warning">Caso não concluído. Pontos parciais.</p>':'')+
+    (s.flags.gear||s.c.care&&s.c.care!=='watch'?'<h3>Conferência de doses</h3>'+(s.c.care?[s.c.care]:['induction','paralysis']).map(k=>'<p>'+calculation(s.c,k).solution+'</p>').join(''):'')+
     '<small>A pontuação começa em 100 e desconta erros registrados. Não mede competência clínica.</small>'+
     button('start:'+idx,'Repetir caso','order')+button('cases','Escolher outro caso','order primary')+'<h3>Revisão das decisões</h3>'+historyList(),'report');
 }
-function runAction(key){
-  let data;
-  if(key==='gear')data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value};
-  if(key==='vent')data=ventValues();
+function runAction(key,data){
+  if(sync()||s.stage==='done')return;
+  if(key==='gear'&&$('tube'))data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value,blade:s.blade,cuff:s.cuff};
+  if(key==='vent'&&$('vt'))data=ventValues();
+  const before=JSON.stringify([s.stage,s.flags,s.doses]);
+  const oldStage=s.stage;
+  const attempt=key==='calculate'||key==='asthma'||key==='croup';
+  const draft=attempt?{...data}:null;
   act(s,key,data,sec);
+  const entry=s.log.at(-1);
+  if(attempt&&data&&s.wrong){
+    const shown=v=>Number.isFinite(numberInput(v))?decimal(numberInput(v)):'inválido';
+    entry.msg+=' Resposta registrada para '+prescriptions[data.drug].name+' — '+shown(data.mg)+' mg e '+shown(data.ml)+' mL'+(key==='asthma'?', '+shown(data.mcg)+' µg inalados':'')+'.';
+  }
+  entry.fact=observation(s,entry);
+  entry.v=readings(s,sec);
+  notice='';aim=false;
+  if(!s.wrong&&before!==JSON.stringify([s.stage,s.flags,s.doses])&&!(oldStage==='scope'&&s.stage==='scope'))renew(timer,s.stage);
   if(s.stage==='done'){
     if(!s.failed){
       completed[idx]=Math.max(Number(completed[idx])||0,s.score);
@@ -121,8 +199,37 @@ function runAction(key){
     }
     tab=0;update();report();return;
   }
-  if(s.stage==='rescue')tab=2;
+  if(!s.wrong||!attempt)drug='';
+  if(hard()){
+    tab=['scope','verify'].includes(s.stage)?6:s.wrong&&(attempt||key==='gear'||key==='vent')?tab:0;
+    if(key==='exam'&&s.flags.exam&&!s.wrong)tab=1;
+  }else if(s.stage==='rescue')tab=2;
   update();
+  if(s.wrong&&attempt){
+    for(const k of ['mg','ml','mcg'])if($(k))$(k).value=draft[k]||'';
+  }
+}
+function submitCommand(raw){
+  if(!hard()||s.stage==='done'||!raw.trim())return;
+  const key=interpret(raw,s);
+  if(!key||key==='position'&&s.stage==='scope'||key==='pass'&&s.stage==='scope'&&!s.lifted){
+    notice=key?'Seleção anatômica pendente ou campo insuficiente.':'Comando não reconhecido. Reformule com uma única conduta curta.';
+    update();return;
+  }
+  $('command').value='';notice='';drug='';
+  if(s.stage==='scope'&&key==='pass'&&s.lifted){aim=true;tab=6;update();return;}
+  if(['scope','deep','verify','rescue','disconnect'].includes(s.stage)){
+    if(key==='gear'||key==='vent'||key==='induction'||key==='paralysis')return runAction('other');
+    return runAction(key);
+  }
+  if(['induction','paralysis','asthma','croup'].includes(key)){
+    drug=key;tab=5;update();return;
+  }
+  if(key==='gear'||key==='vent'){
+    if(key==='vent'&&!s.flags.confirmed){notice='Dispositivo indisponível.';update();return;}
+    tab=key==='gear'?4:7;update();return;
+  }
+  runAction(key);
 }
 function guide(){
   const list=chapters(s.c);
@@ -134,14 +241,29 @@ function guide(){
 function handle(value){
   const [key,param]=value.split(':');const n=+param;
   const c=s.c;
+  if(sync())return;
+  if(key==='settings')return preferences();
+  if(hard()&&['tab','hint','guide','chapter','drug'].includes(key))return;
+  if(key==='drug'){
+    if(s.doses[param]){notice=s.doses[param].solution;update();return;}
+    drug=param;notice='';update();return;
+  }
   if(key==='act')return runAction(param);
-  if(['miss','pass'].includes(key))return runAction(key);
+  if(['miss','pass','position'].includes(key)){
+    if(hard()&&s.lifted&&!aim&&!s.poor){
+      notice='Digite a conduta antes de selecionar a região.';update();return;
+    }
+    return runAction(key);
+  }
   if(key==='home'||key==='close'){
-    if(dialog.open)closeDialog();else{tab=0;update();}return;
+    if(dialog.open)closeDialog();else{
+      if(drug&&!hard())tab=5;else tab=s.stage==='scope'?6:0;
+      drug='';notice='';update();
+    }return;
   }
   if(key==='tab'){
     if(s.stage==='done')return report();
-    closeDialog();tab=tab===n?0:n;update();return;
+    closeDialog();drug='';notice='';tab=s.stage==='scope'?6:tab===n?0:n;update();return;
   }
   if(key==='start')return start(n);
   if(key==='pick'||key==='restart'){
@@ -156,7 +278,7 @@ function handle(value){
     const [step,tip]=suggest(s);
     return show('Dica do plantão','<p>'+tip+'</p>'+button('close','Voltar ao atendimento','order primary')+(step&&step!==tab?button('tab:'+step,'Abrir '+shortcuts[step-1][1],'order'):''));
   }
-  if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Realize a avaliação ABCDE para registrar o exame inicial.</p>')+'<h3>Evolução</h3><p>'+(s.message||'Aguardando conduta.')+'</p><small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
+  if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Sem achados registrados.</p>')+'<h3>Evolução</h3><p>'+(message()||'Aguardando conduta.')+'</p><small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
   if(key==='history')return s.stage==='done'?report():show('Registro de ações',historyList());
   if(key==='pause')return show('Simulação pausada','<p>'+c.title+' · '+clock(sec)+'</p>'+button('close','Retomar simulação','order primary')+button('restart','Reiniciar caso','order'));
   if(key==='sound'){audio??=new AudioContext();audio.resume();beep=!beep;navigation();}
@@ -165,6 +287,24 @@ function handle(value){
     (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>show('Tela cheia','<p>Use F11 no navegador para alternar a tela cheia.</p>'));
   }
 }
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const form=e.target;
+  if(form.id==='preferences'){
+    config=settingsFor({mode:form.elements.mode.value,limit:$('timed').checked?$('seconds').value:0});
+    try{localStorage.setItem('iot-settings',JSON.stringify(config));}catch{}
+    start(idx);return;
+  }
+  if(dialog.open||sync()||s.stage==='done')return;
+  if(form.id==='commandForm')return submitCommand($('command').value);
+  if(form.id==='doseForm'){
+    const key=form.dataset.key;
+    runAction(prescriptions[key].route==='IV'?'calculate':key,{drug:key,mg:$('mg').value,ml:$('ml').value,mcg:$('mcg')?.value});
+  }
+});
+dialog.addEventListener('change',e=>{if(e.target.id==='timed')$('seconds').disabled=!e.target.checked;});
+dialog.addEventListener('close',()=>{stamp=performance.now();});
+document.addEventListener('visibilitychange',()=>{stamp=performance.now();});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-do]');
   if(b)handle(b.dataset.do);
@@ -182,12 +322,12 @@ document.addEventListener('keydown',e=>{
 });
 $('actions').addEventListener('input',e=>{
   if(e.target.type==='range')refreshVent();
+  if(e.target.type==='radio')s[e.target.name]=e.target.value;
   if(e.target.type==='checkbox')s.gear=[...document.querySelectorAll('.item input:checked')].map(el=>+el.value);
   if(e.target.id==='tube')s.tube=+e.target.value;
 });
-const paused=()=>dialog.open||s.stage==='done'||document.hidden;
-setInterval(()=>{if(!paused())$('elapsed').textContent=clock(++sec);},1000);
-// Schematic waveforms. The elapsed clock is independent of the turn-based model.
+setInterval(sync,100);
+let heartPhase=0,breathPhase=0;
 let phase=0,lastFrame=0;
 function trace(i,x){
   if(i===0)return .11*Math.exp(-((x-.18)**2)/.001)-.14*Math.exp(-((x-.33)**2)/.00025)+.92*Math.exp(-((x-.375)**2)/.00027)-.32*Math.exp(-((x-.425)**2)/.0003)+.23*Math.exp(-((x-.67)**2)/.006);
@@ -201,11 +341,12 @@ function frame(now){
   const dt=Math.min(80,now-lastFrame)/1000; lastFrame=now;
   if(paused()&&document.querySelector('#monitor canvas')?.dataset.painted)return;
   phase+=dt;
-  const [hr,,rr,,,co2]=s.v;
+  const [hr,,rr,,,co2]=visibleVitals;
+  heartPhase+=dt*hr/60;breathPhase+=dt*rr/60;
   if(!paused()&&beep&&phase-lastBeat>=60/hr){
     lastBeat=phase;
     const osc=audio.createOscillator(), gain=audio.createGain(),t=audio.currentTime;
-    osc.frequency.value=s.v[1]<92?630:860;gain.gain.value=.045;
+    osc.frequency.value=visibleVitals[1]<92?630:860;gain.gain.value=.045;
     gain.gain.exponentialRampToValueAtTime(.0001,t+.09);osc.connect(gain).connect(audio.destination);
     osc.start();osc.stop(t+.1);
   }
@@ -215,7 +356,7 @@ function frame(now){
     ctx.strokeStyle=i===3?'#f7f7fc':cv.parentElement.style.color;ctx.lineWidth=3.2;ctx.lineJoin='round';ctx.beginPath();
     const freq=(i<2?hr:rr)/60,span=[1.36,1.36,9,10][i];
     for(let j=0;j<=w;j++){
-      const x=(1000+(phase+(j/w-1)*span)*freq)%1;
+      const x=(1000+(i<2?heartPhase:breathPhase)+(j/w-1)*span*freq)%1;
       const a=!freq||(i===3&&!co2)?0:trace(i,x);
       ctx.lineTo(j,h*([.66,.8,.5,.9][i]-a*(i===0?.64:.77)));
     }

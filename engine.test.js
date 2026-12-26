@@ -3,9 +3,12 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createCase,act,suggest,tubeSize,targetRate,materials}=require('./engine');
 const cases=require('./cases');
-const gear=c=>({items:materials.map((_,i)=>i),tube:tubeSize(c)});
+const gear=c=>({blade:'mac',cuff:'with',items:materials.map((_,i)=>i),tube:tubeSize(c)});
+const {calculation}=require('./training');
 function prepare(s){
-  for(const key of ['bag','exam','iot','team','gear','prep','induce','block'])act(s,key,key==='gear'?gear(s.c):null);
+  for(const key of ['bag','exam','iot','team','gear'])act(s,key,key==='gear'?gear(s.c):null);
+  for(const drug of ['induction','paralysis'])act(s,'calculate',{drug,...calculation(s.c,drug)});
+  for(const key of ['prep','induce','block'])act(s,key);
   assert.equal(s.stage,'ready');
 }
 function intubate(s){
@@ -19,7 +22,7 @@ function intubate(s){
     assert.ok(s.v[1]>=94);
     act(s,'scope');
   }
-  for(const key of ['lift','pass','verify'])act(s,key);
+  for(const key of ['position','lift','pass','verify'])act(s,key);
   if(s.c.event==='deep'){
     assert.equal(s.stage,'deep');
     assert.ok(!s.flags.confirmed);
@@ -34,7 +37,7 @@ for(const c of cases)test(c.title,()=>{
     act(s,'exam');
     if(c.care==='asthma')act(s,'oxygen');
     act(s,'support');
-    act(s,c.care);
+    act(s,c.care,c.care==='watch'?null:{...calculation(c,c.care),mcg:1200});
     assert.equal(s.attempts,0);
   }else{
     intubate(s);

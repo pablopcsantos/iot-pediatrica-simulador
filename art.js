@@ -1,5 +1,6 @@
 'use strict';
 const paths={
+  settings:'M3 6h5m4 0h9M3 18h10m4 0h4M3 12h11m4 0h3M8 4h4v4H8zM14 10h4v4h-4zM13 16h4v4h-4z',
   sim:'M2 4h20v14H2z M8 22h8M12 18v4M5 11h3l2-4 3 8 2-4h4',
   cases:'M3 6V4h6l2 2h10v14H3zM3 10h18',
   guide:'M12 6Q8 3 2 5v15q5-2 10 1 5-3 10-1V5q-6-2-10 1v15',
@@ -38,20 +39,4 @@ function overlay(s){
   return `<defs><linearGradient id="g"><stop stop-color="#438ba2"/><stop offset=".4" stop-color="#d0f7ff"/><stop offset=".9" stop-color="#5bafbd"/></linearGradient></defs>
   ${tube?'<path d="M399 244l85 13-4 15-83-13z" fill="#faebd8" opacity=".9"/>':'<path d="M444 306 Q465 306 493 255 Q506 209 445 209 Q382 209 394 255 Q422 306 444 306Z" fill="#60d5ff55" stroke="url(#g)" stroke-width="10"/><ellipse cx="444" cy="257" rx="22" ry="19" fill="url(#g)"/><path d="M110 284Q95 247 158 253T230 289Q216 330 149 321T110 284Z" fill="url(#g)" stroke="#477887" stroke-width="3"/>'}
   <g fill="none" stroke-linecap="round"><path d="${d}" stroke="#29556c" stroke-width="${tube?14:23}"/><path d="${d}" stroke="#9bd7df" stroke-width="${tube?11:20}"/><path d="${d}" stroke="#efffff" stroke-width="4" opacity=".7" transform="translate(0 -3)"/></g>`;
-}
-// Schematic view from the blade. The selectable glottic aperture shares its shape with the guide.
-function larynx(lift,poor=false,study=false){
-  return `<svg class="larynx" viewBox="0 0 400 245" role="group" aria-label="Vista esquemática da laringe">
-    <defs><radialGradient id="mucosa"><stop stop-color="#541a2d"/><stop offset=".55" stop-color="#c06168"/><stop offset=".8" stop-color="#85313e"/><stop offset="1" stop-color="#310f23"/></radialGradient>
-    <linearGradient id="flap" x2="0" y2="1"><stop stop-color="#8c344a"/><stop offset=".75" stop-color="#fc9d91"/><stop offset="1" stop-color="#a2364f"/></linearGradient></defs>
-    <g ${study?'':'data-do="miss"'}><rect width="400" height="245" fill="url(#mucosa)"/>
-    <path d="M88 66Q118 130 126 163C110 209 180 206 200 171C220 206 290 209 274 163Q282 130 312 66Q200 100 88 66" fill="url(#flap)"/>
-    <path d="M200 53Q172 97 123 154Q144 192 200 160Q256 192 277 154Q228 97 200 53" fill="#ffdfc4"/>
-    <ellipse cx="200" cy="207" rx="40" ry="8" fill="#380e21"/>
-    </g>
-    <path ${lift&&!poor&&!study?'data-do="pass" role="button" tabindex="0" aria-label="Passar entre as pregas vocais"':''} d="M200 65Q181 124 146 152Q200 144 254 152Q219 124 200 65" fill="#210e1b"/>
-    <path ${study?'':'data-do="miss"'} d="M54 0Q130 ${lift?120:370} 200 ${lift?46:178}Q270 ${lift?120:370} 346 0" fill="url(#flap)" stroke="#ffafa2" stroke-width="4"/>
-    ${poor?'<path d="M0 40Q135 0 260 55T400 20V245H0" fill="#bd9568" opacity=".85" data-do="miss"/>':''}
-    ${study?'<g stroke="white" fill="none"><path d="M93 25h65M205 126h103M150 139 88 112H22M195 206H95"/></g><g fill="white" style="font:bold 13px Arial"><text x="15" y="29">Epiglote</text><text x="310" y="130">Glote</text><text x="15" y="105">Prega vocal</text><text x="15" y="210">Esôfago</text></g>':''}
-  </svg>`;
 }

@@ -1,8 +1,8 @@
 'use strict';
-// Each action advances the case by one decision. Reading costs no simulated time.
+const doseEngine=typeof module!=='undefined'?require('./training'):{calculation,checkDose,prescriptions};
 const materials = [
   'Bolsa, máscara, O₂ e reservatório', 'Aspirador testado e sondas',
-  'Videolaringoscópio e lâmina curva', 'Tubos com cuff, guia e reservas ±0,5 mm',
+  'Videolaringoscópio e lâmina selecionada', 'Tubos, guia e reservas ±0,5 mm',
   'Capnógrafo e monitor multiparamétrico', 'Supraglótico e cânulas de resgate',
   'Seringa, manômetro e fixação', 'Acesso, fármacos e ventilador testado'
 ];
@@ -14,7 +14,7 @@ const plans = {
 const targetRate = c => c.age===2 ? 24 : c.age===4 ? 20 : 18;
 const tubeSize = c => c.age===2 ? 3.5 : 3.5+c.age/4;
 function createCase(c) {
-  return {c, v:[...c.vitals], log:[], score:100, attempts:0, gear:[], tube:0, 
+  return {c, v:[...c.vitals], log:[], score:100, attempts:0, gear:[], tube:0, blade:'', cuff:'', doses:{},
     stage:'initial', flags:{}, message:'', wrong:false, vent:null};
 }
 function suggest(s) {
@@ -27,6 +27,7 @@ function suggest(s) {
   if(s.c.care) return f.care?[1,'Reavalie a resposta e defina o destino.']:[5,plans[s.c.care]];
   if(!f.team) return [3,'Distribua funções, peça ajuda experiente e combine um plano de resgate.'];
   if(!f.gear) return [4,'Solicite o conjunto completo. Confira a estimativa do calibre no guia.'];
+  if(!s.doses.induction||!s.doses.paralysis) return [5,'Calcule e confira os dois frascos da sequência rápida antes da checagem final.'];
   if(!f.prep) return [2,'Complete o posicionamento, a pré-oxigenação e a checagem antes da indução.'];
   if(!f.induced) return [5,'Induza anestesia com o agente escolhido para este roteiro.'];
   if(!f.block) return [5,'Após indução adequada, administre o bloqueador de início rápido.'];
@@ -48,7 +49,7 @@ function act(s, action, data, time=0) {
     s.message=msg;
     s.wrong=loss>0;
     s.score=Math.max(0,s.score-loss);
-    s.log.push({msg,loss,time,v:[...v]});
+    s.log.push({msg,loss,time,action,v:[...s.v]});
     return s;
   };
   function error(msg,loss=5){
@@ -59,6 +60,10 @@ function act(s, action, data, time=0) {
     return record(msg,loss);
   }
   const advance=(key,msg)=>{ f[key]=true; return record(msg); };
+  if(action==='timeout'){
+    s.stage='done';s.failed=true;s.timeout=true;
+    return record('Tempo esgotado. A equipe assumiu o atendimento simulado.',10);
+  }
   if(action==='finish'){
     if(!f.plan || (c.care ? !f.care || (c.care==='asthma'&&!f.oxygen) : !f.stable || s.stage!=='vent'))
       return error('Ainda há pendências. '+suggest(s)[1]);
@@ -72,7 +77,7 @@ function act(s, action, data, time=0) {
     return record('Bolsa conectada ao tubo com O₂. Equipe corrigiu a desconexão e reconferiu o circuito. Ventilação retomada, curva presente.');
   }
   if(s.stage==='rescue'&&action!=='bag') return error('A tentativa foi interrompida. Restaure a oxigenação antes de prosseguir.',10);
-  if(s.stage==='scope'&&!['abort','lift','pass','miss'].includes(action)) return error('Interrompa a tentativa e reoxigene antes de outra conduta.');
+  if(s.stage==='scope'&&!['abort','position','lift','pass','miss'].includes(action)) return error('Interrompa a tentativa e reoxigene antes de outra conduta.');
   if(['verify','deep'].includes(s.stage)&&!['verify','reposition'].includes(action))
     return error('Priorize a posição do tubo. '+suggest(s)[1]);
   if(action==='exam'){
@@ -106,23 +111,41 @@ function act(s, action, data, time=0) {
   if(action==='gear'){
     if(c.care||!f.plan||!f.team) return error('Confirme a indicação de IOT e distribua funções antes do pedido deste roteiro.');
     if(f.gear) return record('Materiais conferidos.');
-    s.gear=[...data.items]; s.tube=data.tube;
+    if(!Array.isArray(data?.items))return error('Pedido incompleto.');
+    s.gear=[...data.items]; s.tube=data.tube; s.blade=data.blade; s.cuff=data.cuff;
+    if(s.blade!=='mac'||s.cuff!=='with')return error('O kit deste roteiro pede lâmina curva e tubo com balonete. Confira a curvatura, o cuff e o balão piloto.',3);
     const missing=materials.filter((_,i)=>!s.gear.includes(i));
     if(missing.length) return error('Enfermagem aguarda o pedido completo. Falta incluir '+missing.join(', ').toLowerCase()+'.',3);
     if(s.tube!==tubeSize(c)) return error('Revise a estimativa inicial para tubo com cuff. Para este exercício, use '+(c.age===2?'3,5 mm aos 2 anos.':'idade ÷ 4 + 3,5 mm.'),3);
     return advance('gear','Enfermagem confirmou equipamentos testados, tubo e reservas. Acesso pérvio e sedoanalgesia de manutenção preparada.');
   }
+  if(action==='calculate'){
+    const key=data?.drug;
+    if(!f.gear||c.care||!['induction','paralysis'].includes(key))return error('Aguarde indicação, equipe e conferência dos materiais.');
+    if(s.doses[key])return record('Preparo já conferido.');
+    const problem=doseEngine.checkDose(c,key,data);
+    if(problem)return error(problem+' Preparo bloqueado. Confira peso, prescrição e concentração.',5);
+    s.doses[key]=doseEngine.calculation(c,key);
+    return record('Preparo conferido, sem administrar. '+s.doses[key].solution);
+  }
   if(action==='prep'){
     if(!f.gear||!f.bag) return error('Garanta ventilação eficaz, equipe, acesso e material de resgate antes da checagem final.');
+    if(!s.doses.induction||!s.doses.paralysis)return error('Cheque os cálculos de cetamina e rocurônio antes da indução.');
     if(f.prep) return record('Checagem já concluída.');
     v[1]=c.lung?96:99;
-    return advance('prep','Cabeça alinhada, pré-oxigenação com ventilação assistida, perfusão e acesso revistos. Doses individualizadas pelo supervisor. Plano de resgate confirmado.');
+    return advance('prep','Cabeça alinhada, pré-oxigenação com ventilação assistida, perfusão e acesso revistos. Doses conferidas em dupla. Plano de resgate confirmado.');
   }
   if(Object.hasOwn(plans,action)){
     if(!c.care||c.care!==action) return error('Conduta isolada inadequada para o quadro. Reavalie a via aérea e a causa provável.');
     if(!f.exam) return error('Confira os achados clínicos para selecionar o tratamento.');
-    if(!f.care){v[0]-=4; v[2]=Math.min(26,v[2]);}
-    return advance('care','Conduta instituída. Criança mais confortável e ventilando espontaneamente. Reavalie antes de concluir.');
+    if(f.care)return record('Conduta já instituída. Sem repetição de dose.');
+    if(action!=='watch'){
+      const problem=doseEngine.checkDose(c,action,data);
+      if(problem)return error(problem+' Administração bloqueada.',5);
+      s.doses[action]=doseEngine.calculation(c,action);
+    }
+    v[0]-=4; v[2]=Math.min(26,v[2]);
+    return advance('care',(s.doses[action]?.solution||'')+' Conduta instituída. Criança mais confortável e ventilando espontaneamente. Reavalie antes de concluir.');
   }
   if(action==='induce'){
     if(!f.prep) return error('Indução bloqueada. '+suggest(s)[1],10);
@@ -142,15 +165,17 @@ function act(s, action, data, time=0) {
   }
   if(action==='scope'){
     if(s.stage!=='ready') return error('Laringoscopia indisponível. '+suggest(s)[1]);
-    s.stage='scope';s.attempts++; v[2]=0;
+    s.stage='scope';s.positioned=false;s.lifted=false;s.attempts++; v[2]=0;
     s.poor=s.attempts===1&&['blind','secretions'].includes(c.event);
     if(s.poor){
       v[1]=91;
       return record('Visão obstruída e queda da SpO₂. Interrompa agora e reoxigene.');
     }
-    return record('Lâmina curva posicionada na valécula. Exponha a entrada da laringe.');
+    return record('Identifique a valécula e posicione a ponta da lâmina curva.');
   }
   if(s.stage==='scope'){
+    if(action==='position'&&!s.poor){s.positioned=true;return record('Ponta na valécula. Eleve sem alavancar.');}
+    if(action==='lift'&&!s.positioned&&!s.poor)return error('A lâmina não está na valécula.',3);
     if(action==='lift'&&!s.poor){s.lifted=true;return record('Pregas à vista. Selecione a abertura glótica para avançar sob visão direta.');}
     if(action==='pass'&&s.lifted&&!s.poor){
       s.stage='verify';v[2]=targetRate(c);v[5]=40;
@@ -173,9 +198,9 @@ function act(s, action, data, time=0) {
     v[1]=96;
   } else if(action==='vent'){
     if(!f.confirmed||!f.sedation) return error('Equipe mantém ventilação manual. Confira o tubo e a sedoanalgesia antes da transição.');
-    const {vt,rate,peep,oxygen}=data;
+    const {vt,rate,peep,oxygen}=data||{};
     const rr=targetRate(c);
-    if(![vt,rate,peep,oxygen].every(Number.isFinite)||vt<6||vt>8||peep<4||peep>8||rate<12||rate>32||oxygen<21||oxygen>100)
+    if(![vt,rate,peep,oxygen].every(Number.isFinite)||![rate,peep,oxygen].every(Number.isInteger)||vt<6||vt>8||peep<4||peep>8||rate<12||rate>32||oxygen<21||oxygen>100)
       return error('Ajuste fora dos limites de treino. Revise volume protetor, PEEP, frequência e oxigênio antes de aplicar.');
     s.vent={...data}; s.stage='vent';
     // Scenario-specific, discrete responses. These are not physiological predictions.
