@@ -4,11 +4,12 @@ const assert=require('node:assert/strict');
 const cases=require('./cases');
 const {createCase,act,materials}=require('./engine');
 const {interpret}=require('./commands');
+const {validateOrder}=require('./pharmacy');
 const {checkDose,settingsFor,newClock,renew,tick,readings}=require('./training');
 test('Conferência independente de massa e volume em todos os pesos da SRI',()=>{
   for(const [kg,ml,mgR,mlR] of [[12,.24,14.4,1.44],[15,.3,18,1.8],[16,.32,19.2,1.92],[22,.44,26.4,2.64],[26,.52,31.2,3.12]]){
-    assert.equal(checkDose({kg},'induction',{mg:kg,ml}),'');
-    assert.equal(checkDose({kg},'paralysis',{mg:mgR,ml:mlR}),'');
+    assert.ok(validateOrder({kg,inducers:['ketamine']},'induction',{agent:'ketamine',unit:'mg',strength:50,perKg:1,amount:kg,volume:ml}).order);
+    assert.ok(validateOrder({kg,inducers:['ketamine']},'paralysis',{agent:'rocuronium',unit:'mg',strength:10,perKg:1.2,amount:mgR,volume:mlR}).order);
   }
   assert.equal(checkDose(cases[1],'asthma',{mg:40,ml:8,mcg:1200}),'');
   assert.match(checkDose(cases[1],'asthma',{mg:40,ml:8,mcg:12}),/µg/);
@@ -23,14 +24,14 @@ test('Via, lâmina, balonete, preparo e cálculos não podem ser pulados',()=>{
   }
   act(s,'gear',kit);
   for(const ml of [3.2,-.32,'','0,32 mL','0,3.2','3.2e-1',NaN,Infinity]){
-    act(s,'calculate',{drug:'induction',mg:16,ml});
+    act(s,'calculate',{drug:'induction',agent:'ketamine',unit:'mg',strength:50,perKg:1,amount:16,volume:ml});
     assert.ok(s.wrong&&!s.doses.induction);
   }
-  act(s,'calculate',{drug:'induction',mg:16,ml:'0,32'});
+  act(s,'calculate',{drug:'induction',agent:'ketamine',unit:'mg',strength:50,perKg:1,amount:16,volume:'0,32'});
   act(s,'prep');act(s,'induce');assert.ok(!s.flags.induced);
-  act(s,'calculate',{drug:'paralysis',mg:192,ml:'1,92'});
+  act(s,'calculate',{drug:'paralysis',agent:'rocuronium',unit:'mg',strength:10,perKg:1.2,amount:192,volume:'1,92'});
   assert.ok(!s.doses.paralysis);
-  act(s,'calculate',{drug:'paralysis',mg:19.2,ml:'1,92'});
+  act(s,'calculate',{drug:'paralysis',agent:'rocuronium',unit:'mg',strength:10,perKg:1.2,amount:19.2,volume:'1,92'});
   act(s,'prep');act(s,'block');assert.ok(!s.flags.block);
   act(s,'induce');act(s,'block');assert.equal(s.stage,'ready');
 });

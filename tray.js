@@ -35,7 +35,7 @@ function gearPanel(){
     ${locked?'<p>Pedido conferido pela equipe.</p>':order('gear','Enviar pedido',true)}</div></div>`;
 }
 function dosePanel(key){
-  const p=prescriptions[key],injection=p.route==='IV';
+  const p=prescriptions[key];
   const input=(id,label)=>`<label>${label}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" maxlength="10" required></label>`;
   return `<form id="doseForm" data-key="${key}">
     <div class="drug">${vial(key)}<div><small>Ordem simulada · ${s.c.kg} kg</small>
@@ -44,12 +44,49 @@ function dosePanel(key){
     <div class="pair">${input('mg','Dose (mg)')}${input('ml','Volume (mL)')}</div>
     ${key==='asthma'?'<p>Salbutamol com espaçador · 12 jatos de 100 µg nesta etapa.</p>'+input('mcg','Dose inalada (µg)'):''}
     <small>Use até duas casas decimais. Não faça diluição neste exercício.</small>
-    <button class="order primary" type="submit">${injection?'Conferir preparo':'Conferir e simular tratamento'}${icon('check')}</button></form>`;
+    <button class="order primary" type="submit">Conferir e simular tratamento${icon('check')}</button></form>`;
+}
+const phases={induction:'Indução',paralysis:'Bloqueio',infusion:'Bomba pós-IOT'};
+let selectedAgent='';
+function ampoule(id){
+  const a=agents[id],syringe=a.pump||id==='succinylcholine';
+  const body=syringe?
+    '<path d="M17 18H36V7h7v41h-7V37H17v9h-6V10h6zM42 13H135v28H42zM135 22h16v10h-16z" fill="#cbdfeb"/><path d="M55 18h78v18H55z" fill="'+a.color+'"/><path d="M60 13v7m10-7v5m10-5v7m10-7v5m10-5v7m10-7v5m10-5v7" stroke="#243440" stroke-width="2"/>':
+    '<rect x="65" y="2" width="30" height="10" rx="3" fill="'+a.color+'"/><path d="M68 12h24v4q11 1 11 11v22q0 4-5 4H62q-5 0-5-4V27q0-10 11-11z" fill="#bad3df"/><path d="M58 26h44v20H58z" fill="white"/><path d="M58 26h44v6H58z" fill="'+a.color+'"/><path d="M62 36h27m-27 5h34" stroke="#3d5469"/>';
+  return '<svg viewBox="0 0 160 56" aria-hidden="true">'+body+'</svg><b>'+a.name+'</b><span>'+decimal(a.strength*a.pack)+' '+a.unit+' / '+a.pack+' mL</span>';
+}
+function pumpScreen(){
+  const order=s.doses.infusion;
+  if(!order)return '';
+  return `<div class="pump"><small>CANAL 01 · ${s.flags.sedation?'EM INFUSÃO':'EM ESPERA'}</small>
+   <strong>${decimal(order.volume)} mL/h</strong><span>${agents[order.agent].name} · ${decimal(order.strength)} ${order.unit}/mL</span>
+   <span>${decimal(order.perKg)} ${order.unit}/kg/h · ${decimal(order.amount)} ${order.unit}/h</span></div>`;
+}
+function orderForm(role){
+  if(s.doses[role])return (role==='infusion'?pumpScreen():'')+'<p>'+s.doses[role].solution+'</p>';
+  const pump=role==='infusion',h=pump?'/h':'';
+  const field=(name,title)=>`<label>${title}<input name="${name}" type="text" inputmode="decimal" maxlength="10" autocomplete="off" required></label>`;
+  const rack=hard()?[selectedAgent]:Object.keys(agents).filter(id=>!!agents[id].pump===pump);
+  const cards=rack.map(id=>`<label class="pick"><input name="agent" required type="radio" value="${id}" ${hard()?'checked':''}>${ampoule(id)}</label>`).join('');
+  return `<form id="rxForm" data-key="${role}">
+    <h3>${phases[role]} IV · ${s.c.name} · ${s.c.kg} kg</h3>
+    <p>${orderContext(s.c,role)}</p>
+    <div class="rxBody"><div><small>${pump?'Seringa pronta · solução final simulada':'Apresentação disponível · conteúdo total'}</small><div class="rack ${hard()?'single':''}">${cards}</div></div>
+    <div>
+    ${pump?'<label class="row">Canal 01<select name="mode" required><option value="">Modo</option><option value="bolus">Bolus</option><option value="continuous">Contínuo</option></select></label>':''}
+    <label class="row">Unidade de massa<select required name="unit"><option value="">Selecionar</option><option>mg</option><option>µg</option></select></label>
+    <div class="pair">${field('strength','Concentração (/mL)')}${field('perKg','Dose (/kg'+h+')')}${field('amount','Massa total'+h)}${field('volume',pump?'Vazão (mL/h)':'Volume (mL)')}</div>
+    <small>Use a unidade selecionada nos três primeiros campos. Arredonde massa e volume ou vazão separadamente a duas casas, sem arredondar os passos intermediários.</small>
+    ${!hard()?'<p class="rxTip">'+(pump?'Taxa horária × peso ÷ concentração = mL/h.':'Dose por kg × peso ÷ concentração = mL.')+'</p>':''}
+    <button type="submit" class="order primary">${pump?'Conferir e programar':'Conferir preparo'}${icon('check')}</button>
+    </div></div>
+  </form>`;
 }
 function medicines(){
-  if(drug)return dosePanel(drug);
-  const card=k=>button('drug:'+k,vial(k)+'<strong>'+prescriptions[k].name+'</strong><small>'+(s.doses[k]?'Conferido ✓':'Calcular dose')+'</small>','pick');
-  return '<h3>Preparo da sequência rápida</h3><div class="pair">'+card('induction')+card('paralysis')+
-    '</div><h3>Administração</h3>'+order('induce','Induzir com cetamina')+order('block','Bloquear com rocurônio')+order('sedate','Iniciar sedoanalgesia pós-IOT')+
+  if(drug)return phases[drug]?orderForm(drug):dosePanel(drug);
+  const section=k=>button('drug:'+k,phases[k]+'<small>'+(s.doses[k]?agents[s.doses[k].agent].name+' ✓':'Selecionar fármaco')+'</small>','order');
+  if(s.flags.confirmed)return pumpScreen()+(s.doses.infusion?(s.flags.sedation?'':order('sedate','Confirmar e iniciar infusão',true)):section('infusion'));
+  return '<h3>Preparo da sequência rápida</h3>'+section('induction')+section('paralysis')+
+    '<h3>Administração</h3>'+order('induce','Administrar indutor conferido')+order('block','Administrar bloqueador conferido')+
     '<h3>Tratamento e observação</h3>'+button('drug:asthma',plans.asthma,'order')+button('drug:croup',plans.croup,'order')+order('watch',plans.watch);
 }

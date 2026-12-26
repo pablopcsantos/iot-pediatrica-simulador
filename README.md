@@ -2,7 +2,7 @@
 
 Simulador educacional em português de decisões na sequência rápida de intubação pediátrica. Protótipo em primeira pessoa para discussão com instrutor. **Não usar na assistência a pacientes.** O conteúdo ainda não foi validado por especialistas.
 
-[Roadmap](ROADMAP.md) · [Sugestões de evolução](SUGESTOES.md) · [Fontes e comparação das doses](FONTES-DOSES.md)
+[Roadmap](ROADMAP.md) · [Sugestões de evolução](SUGESTOES.md) · [Fontes e critérios das doses](FONTES-DOSES.md)
 
 ## Executar no PC
 
@@ -22,21 +22,28 @@ No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alte
 <summary>Vocabulário do modo difícil para instrutores</summary>
 
 - Avaliação e suporte incluem “ABCDE”, “ventilar com bolsa e máscara”, “oferecer O₂”, “indicar IOT”, “manter suporte sem IOT” e “chamar ajuda”.
-- “Materiais” abre a bandeja. “Preparar cetamina” e “preparar rocurônio” abrem os cálculos individuais. A conferência não administra o conteúdo. Use “pré-oxigenar”, “induzir” e “bloquear” nas etapas apropriadas.
-- “Laringoscopia” abre a vista. Se a visão permitir, toque na valécula, digite “elevar lâmina”, depois “passar o tubo” e selecione a abertura. “Interromper” encerra a tentativa. “Reoxigenar” inicia o resgate.
-- Outros termos incluem “capnografia e ausculta”, “corrigir profundidade”, “sedoanalgesia”, “ventilador”, “DOPES” e “reavaliar”.
+- “Materiais” abre a bandeja. Use o nome do fármaco, por exemplo, “preparar cetamina”, “preparar propofol” ou “preparar rocurônio”. Consulte os objetivos da equipe no prontuário. A conferência não administra o conteúdo. Use “pré-oxigenar”, “induzir” e “bloquear” nas etapas apropriadas.
+- “Laringoscopia” abre a vista. Se a visão permitir, toque na valécula com Macintosh ou na epiglote com Miller, digite “elevar lâmina”, depois “passar o tubo” e selecione a abertura. “Interromper” encerra a tentativa. “Reoxigenar” inicia o resgate.
+- Outros termos incluem “capnografia e ausculta”, “corrigir profundidade”, “ventilador”, “DOPES” e “reavaliar”.
+- Depois de confirmar o tubo, use “programar bomba com fentanil” ou “programar bomba com midazolam” conforme a meta. “Conferir bomba” mostra o canal. “Iniciar bomba” confirma o início da infusão.
 - Fora da SRI, o jogo reconhece “salbutamol e corticoide”, “prednisolona” e “observar”.
 </details>
 
 ### Preparo e conferência
 
-Identifique lâmina, tubo e calibre na bandeja. Estes roteiros usam a lâmina curva Macintosh e o tubo com balonete. No preparo, leia os frascos de cetamina e rocurônio e informe a massa total em mg e o volume em mL segundo a ordem simulada. Use vírgula ou ponto decimal, sem escrever unidades. A checagem só avança com ambos os preparos corretos. O caso de crupe inclui prednisolona e o de asma também exige a dose total inalada em µg em uma etapa de salbutamol. As contas são revisadas ao final.
+Nos cinco casos de IOT, o estudante é responsável pelas seguintes decisões.
+
+1. Identifique lâmina, tipo e calibre do tubo. Todos os roteiros usam balonete. No caso de 2 anos, é possível escolher a Miller reta ou a Macintosh curva. Nos demais, treina-se a curva.
+2. Em **Medicações**, selecione o agente de indução e o bloqueador segundo as metas do caso. Leia o conteúdo total de cada rótulo, escolha a unidade e calcule a concentração, a dose por kg, a massa total e o volume. Conferir um preparo não o administra.
+3. Após confirmar a posição do tubo, abra **Medicações → Bomba pós-IOT**. Selecione o fármaco e confira a seringa pronta, o modo do canal, a concentração final, a dose por kg por hora, a massa por hora e a vazão em mL/h. A bomba programada permanece em espera até a confirmação. A equipe assegura o componente complementar da sedoanalgesia.
+
+Digite apenas números, com vírgula ou ponto decimal. Arredonde os resultados finais a duas casas, sem arredondar os cálculos intermediários. O histórico registra os valores conferidos e os erros. Os casos sem IOT mantêm os exercícios de ordem fixa de prednisolona e salbutamol quando indicados pelo roteiro.
 
 ### Guia, quiz e treino de doses
 
-Abra **Guia de IOT** e escolha uma das quatro seções. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. No quiz, há cinco questões em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
+Abra **Guia de IOT** e escolha uma das quatro seções. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. O quiz tem 60 questões, com 15 em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
 
-O **Treino de doses** permite praticar a conferência de cetamina e rocurônio ou taxas horárias de fentanil e midazolam. O treino de infusões é independente da simulação. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
+O **Treino de doses** permite praticar a conferência de cetamina, propofol e rocurônio ou taxas horárias de fentanil e midazolam. O treino livre usa ordens prontas e pode ser feito separadamente das partidas. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
 
 ### Pontuação e histórico
 
@@ -56,14 +63,15 @@ O cenário é uma imagem fixa original gerada para o projeto, com camadas gráfi
 
 O modelo é discreto, com valores ilustrativos e limites didáticos. Não prevê respostas fisiológicas reais. O ventilador simplifica VCV e usa peso ideal igual ao peso informado. Não calcula pressões, complacência ou gasometria. A titulação de FiO₂ e as metas são específicas do jogo. O monitor simula pequenas oscilações de FC, SpO₂, FR espontânea e EtCO₂ e renova a PA a cada 30 segundos. As oscilações não mudam a pontuação. A frequência controlada não oscila e os sinais ausentes continuam ausentes.
 
-As ordens e concentrações fixas são exemplos para os pesos dos roteiros, sem ajuste individual. As partidas não simulam diluição, cálculo de infusões de manutenção, paradas cardíacas ou vias aéreas neonatais. As decisões pressupõem equipe experiente e protocolo local. Os tempos de ação farmacológica são comprimidos.
+O guia adota as recomendações da SBA para via aérea difícil pediátrica como referência principal. Os critérios de escolha por caso são didáticos. As taxas iniciais de infusão vêm do Nationwide Children’s Hospital. A bomba simula um canal, com concentração final fictícia. Não há diluição, titulação dinâmica, parada cardíaca ou via aérea neonatal. As decisões pressupõem equipe experiente e protocolo local. Os tempos de ação farmacológica são comprimidos.
 
 ## Desenvolvimento
 
 - **cases.js** contém os roteiros e achados na admissão.
 - **study.js** e **questions.js** contêm o fluxo interativo, exercícios e quiz.
 - **scoring.js** e **review.js** classificam as condutas e organizam as partidas no navegador.
-- **training.js** contém os cálculos, os relógios e as variações do monitor.
+- **pharmacy.js** define os rótulos simulados, as faixas e os critérios para o preparo IV e a bomba.
+- **training.js** contém os cálculos de suporte sem IOT, os relógios e as variações do monitor.
 - **commands.js** interpreta ordens e separa achados clínicos das dicas.
 - **airway.js** e **tray.js** desenham os marcos anatômicos, os instrumentos e os frascos.
 - **engine.js** resolve decisões, pré-condições, intercorrências e respostas do monitor.
@@ -75,6 +83,8 @@ Use Node 20 ou superior para executar os testes com `node --test`. Não há depe
 
 ## Referências para revisão docente
 
+- [Sociedade Brasileira de Anestesiologia, 2024 — via aérea difícil pediátrica](https://doi.org/10.1016/j.bjane.2023.12.002)
+- [Nationwide Children’s Hospital — pós-IOT, p. 9](https://www.nationwidechildrens.org/-/media/nch/for-medical-professionals/clinical-pathways/rsi-pias_pathway.ashx#page=9)
 - [Resuscitation Council UK, 2025 — suporte de vida pediátrico](https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/paediatric-basic-life-support-guidelines)
 - [Royal Children’s Hospital — manejo emergencial da via aérea](https://www.rch.org.au/clinicalguide/guideline_index/Emergency_airway_management/)
 - [AHA/AAP — suporte avançado de vida pediátrico](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/pediatric-advanced-life-support)

@@ -1,6 +1,6 @@
 'use strict';
 // The same contours define the visible landmarks and the interactive surface.
-function airway({study=false,positioned=false,lifted=false,poor=false,blind=false,passed=false,hard=false,aim=false}={}){
+function airway({straight=false,study=false,positioned=false,lifted=false,poor=false,blind=false,passed=false,hard=false,aim=false}={}){
   const exposed=study||lifted||passed, blade=positioned||exposed;
   const shift=exposed?0:positioned?63:117;
   const target=(key,label)=>study||passed||poor?'':`data-do="${key}" role="button" tabindex="0" aria-label="${hard?'Região central':label}"`;
@@ -43,8 +43,9 @@ function airway({study=false,positioned=false,lifted=false,poor=false,blind=fals
       <path d="${valley}" fill="#4a1221"/>
       <path d="M99 -4Q202 115 300 92Q398 115 501 -4C451 157 397 118 300 114C203 118 149 157 99 -4" fill="url(#epi)" stroke="#ffd4b763" stroke-width="3"/>
       <path d="M156 71Q213 119 267 104M340 105Q407 115 446 70" fill="none" stroke="#ffdbcc" opacity=".68" stroke-width="4"/>
-      ${!blade&&!poor?`<path d="${valley}" fill="transparent" stroke="transparent" stroke-width="20" ${target('position','Posicionar na valécula')}/>`:''}
-      ${blade&&!study?'<path d="M140 -173L213 66Q221 86 340 76L324 -173" fill="url(#blade)" stroke="#342c3b" stroke-width="3"/><path d="M229 -165L255 70" stroke="#eff6fc" stroke-width="6"/>':''}
+      ${!blade&&!poor?`<path d="${straight?'M170 76Q300 135 430 76L410 102Q300 143 190 102Z':valley}" fill="transparent" stroke="transparent" stroke-width="20" ${target('position',straight?'Posicionar sob a epiglote':'Posicionar na valécula')}/>`:''}
+      ${blade&&!study&&straight?'<path d="M202 -173L212 105Q255 120 300 109L290 -173Z" fill="url(#blade)" stroke="#342c3b" stroke-width="3"/>':''}
+      ${blade&&!study&&!straight?'<path d="M140 -173L213 66Q221 86 340 76L324 -173" fill="url(#blade)" stroke="#342c3b" stroke-width="3"/><path d="M229 -165L255 70" stroke="#eff6fc" stroke-width="6"/>':''}
     </g>
     ${poor?blind?'<path d="M0 0H600V360H0" fill="url(#wall)"/><path d="M-74 317Q278 25 639 300V360H0" fill="url(#epi)"/>':
     '<path d="M0 107Q102 181 217 119T615 79V370H0" fill="#ecc7a4" opacity=".94"/>'+Array.from({length:67},(_,i)=>`<circle cx="${(i*103)%600}" cy="${146+(i*89)%210}" r="${4+i%14}" fill="#f6e7cd91" stroke="#fffcea" stroke-width="2"/>`).join(''):''}

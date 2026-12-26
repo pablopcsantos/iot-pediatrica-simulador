@@ -10,9 +10,11 @@ function diagram(){
   const fork=(yes,no)=>'<div class="fork"><div><strong>Sim ↓</strong>'+yes+'</div><div><strong>Não ↓</strong>'+no+'</div></div>';
   const question=q=>'<div class="decision">'+q+'</div>';
   show('Sequência rápida de intubação',studyNav('flowchart')+
-    '<p>Criança com pulso · Toque em cada etapa para abrir o capítulo correspondente. O fluxograma resume os roteiros do jogo.</p>'+
+    '<p>Criança com pulso · Toque em cada etapa para abrir o capítulo correspondente. Fluxo educacional dos roteiros, com recomendações da SBA para via aérea difícil.</p>'+
     '<div class="diagram">'+node('1 · Avaliar e sustentar','Acione ajuda. Avalie ABCDE. Se necessário, ventile com bolsa e máscara com O₂ durante os preparativos.',0)+down+
-    question('Há indicação de via aérea definitiva por SRI?')+
+    question('Há preditores de via aérea difícil?')+
+    fork(node('Plano especializado','Ajuda experiente, oxigenação e estratégia que preserve ventilação espontânea quando viável. Reavaliar indicação e técnica antes de prosseguir.',1),node('Avaliar indicação','Verificar proteção, oxigenação e ventilação.',0))+
+    down+question('A equipe considera a SRI indicada e apropriada?')+
     fork(node('Prosseguir para 2','Planejar com a equipe.',1),node('Manter suporte','Tratar a causa, monitorar e retornar à avaliação se houver piora.',0))+
     onward+node('2 · Preparar e pré-oxigenar','Distribuir funções. Otimizar posição, ventilação e perfusão. Conferir acesso, monitor, aspiração, tubo, capnografia e resgate.',1)+down+
     node('3 · Conferir doses e induzir','Checar peso, contraindicações, concentrações e cálculos em dupla. Planejar manutenção. Confirmar indução adequada antes do bloqueio.',3)+down+
@@ -21,7 +23,7 @@ function diagram(){
     fork(node('Passar o tubo sob visão','Seguir para a confirmação.',4),node('Interromper e reoxigenar','Chamar ajuda, corrigir causas, rever operador e técnica. Se não oxigenar, acionar o protocolo de resgate. Só retomar em 2 após recuperação.',1))+
     onward+question('Posição traqueal confirmada com curva sustentada de CO₂ e avaliação clínica?')+
     fork(node('5 · Conferir profundidade','Verificar simetria, marca do tubo e cuff. Corrigir e reconfirmar se necessário.',5),node('Reavaliar imediatamente','Verificar perfusão, equipamento e tubo. Persistindo dúvida, retirar e reoxigenar. Retomar em 2 ou acionar resgate.',5))+
-    onward+node('6 · Fixar e manter suporte','Garantir sedoanalgesia, ajustar ventilação, monitorar e reavaliar após cada movimentação.',6)+
+    onward+node('6 · Fixar e manter suporte','Garantir sedoanalgesia. Conferir a bomba, ajustar ventilação, monitorar e reavaliar após cada movimentação.',6)+
     '</div><p>Não aguarde o cronômetro se houver deterioração. A via aérea difícil prevista e a impossibilidade de oxigenar exigem estratégias específicas com equipe experiente.</p>'+
     button('chapter:7','Fontes e limites','order'),'guide');
 }
@@ -127,7 +129,8 @@ const practiceOrders=[
   {key:'induction',name:'Cetamina',perKg:1,strength:50,unit:'mg',volume:'mL'},
   {key:'paralysis',name:'Rocurônio',perKg:1.2,strength:10,unit:'mg',volume:'mL'},
   {key:'fentanyl',name:'Fentanil',perKg:1,strength:10,unit:'µg/h',volume:'mL/h'},
-  {key:'midazolam',name:'Midazolam',perKg:0.05,strength:1,unit:'mg/h',volume:'mL/h'}
+  {key:'midazolam',name:'Midazolam',perKg:0.05,strength:1,unit:'mg/h',volume:'mL/h'},
+  {key:'propofol',name:'Propofol',perKg:2,strength:10,unit:'mg',volume:'mL'}
 ];
 let practiceIndex=0,weightIndex=0;
 const weights=[12,15,16,22,26];

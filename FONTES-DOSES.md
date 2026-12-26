@@ -1,38 +1,50 @@
 # Doses na IOT pediátrica e no treino de cálculos
 
-Revisão de fontes em 26/12/2026. Material para discussão entre docentes de emergência pediátrica, terapia intensiva e farmácia clínica. Todos os pacientes são fictícios. As ordens do simulador têm resposta aritmética única e ainda precisam de validação clínica local.
+Revisão de fontes em 26/12/2026. Material para discussão entre docentes de emergência pediátrica, anestesiologia, terapia intensiva e farmácia clínica. Os cenários são fictícios e aguardam validação clínica local. Não use o jogo para prescrever.
 
-## Como localizar o exercício
+## Referência principal e limites
 
-Nos casos de IOT, confira os materiais e entre em **Medicações**. Selecione os dois frascos, calcule cada preparo e faça a checagem final. A administração simulada é uma ação separada. Em **Guia de IOT → Treino de doses**, os exercícios ficam disponíveis sem percorrer o atendimento. Os cenários de infusão são independentes e não pressupõem associação dos fármacos.
+As [recomendações da Sociedade Brasileira de Anestesiologia para via aérea difícil em pediatria, tabela 7, p. 9](https://www.sbahq.org/wp-content/uploads/2024/03/Recommendations-from-the-Brazilian-Society-of-Anesthesiology-SBA-for-difficult-airway-management-in-pediatric-care.pdf#page=9) fundamentam as faixas IV selecionadas. O guia também aborda avaliação prévia, preservação da ventilação espontânea quando viável na dificuldade prevista, limitação de tentativas e mudança de estratégia.
 
-## Comparação das fontes para sequência rápida
+A tabela reúne doses para manejo da via aérea. O documento não define um esquema completo de sequência rápida e de infusão para cada paciente do jogo. A meta por cenário, os agentes aceitos, a pontuação e o arredondamento são decisões pedagógicas do simulador. Um erro de aderência ao roteiro não exclui outras condutas clinicamente justificáveis.
 
-| Fármaco IV | HU-UFGD, pp. 6–7 | Royal Children’s Hospital (RCH) | Ordem fixa no jogo | Frasco simulado |
-|---|---|---|---|---|
-| Cetamina | 1–4 mg/kg | 0,5–2 mg/kg | 1 mg/kg | 50 mg/mL, 5 mL |
-| Rocurônio | 0,6–1,2 mg/kg | 1,2–1,6 mg/kg | 1,2 mg/kg | 10 mg/mL, 5 mL |
+**Ponto para revisão docente.** A unidade do fentanil IV/IM impressa na tabela 7 requer esclarecimento. O simulador exclui essa linha e não oferece bolus de fentanil. O exercício de infusão pós-IOT usa outra referência e uma unidade por hora.
 
-Os intervalos refletem protocolos distintos. O valor adotado para cada conta pertence a ambos. Essa coincidência não define a melhor dose para um paciente. O RCH alerta que uma criança gravemente doente pode apresentar hipotensão com doses habituais de agentes de indução. O rocurônio causa bloqueio neuromuscular sem hipnose ou analgesia. O caso de fraqueza neuromuscular merece revisão específica da indicação e da duração do bloqueio antes de uso em aula.
+## Preparo da sequência rápida
 
-- [HU-UFGD / Ebserh, PRT.UTIP.004, versão 1, 2024, PDF em português](https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-centro-oeste/hu-ufgd/acesso-a-informacao/pops-protocolos-e-processos/gad/prt-utip-004-intubacao-em-sequencia-rapida-em-pediatria-v1-1.pdf). Compare as páginas 6 e 7 com as situações clínicas da página 8. O PDF previa revisão em 26/09/2026. A [lista institucional consultada](https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-centro-oeste/hu-ufgd/acesso-a-informacao/pops-protocolos-e-processos/superintendencia-1) identifica a versão 1. Não foi confirmada uma revisão posterior.
-- [RCH Melbourne, Emergency airway management](https://www.rch.org.au/clinicalguide/guideline_index/Emergency_airway_management/). Consulte o quadro de doses, a preparação, os critérios de confirmação e o plano de resgate. Esta é a referência principal do fluxograma.
-- Monografias do RCH para [cetamina](https://pig.rch.org.au/pages/ketamine) e [brometo de rocurônio](https://pig.rch.org.au/pages/rocuronium-bromide). A seção de apresentações fundamenta os frascos. Concentração disponível, concentração final, massa prescrita e velocidade são grandezas diferentes. Verifique a formulação efetivamente disponível, inclusive a distinção entre cetamina racêmica e escetamina.
-
-### Exemplo de conferência
-
-Para o manequim de 16 kg, a ordem fictícia de cetamina resulta em 16 × 1 = 16 mg. Com 50 mg/mL, o volume calculado é 16 ÷ 50 = 0,32 mL. Para o rocurônio, 16 × 1,2 = 19,2 mg e 19,2 ÷ 10 = 1,92 mL. Os valores descrevem a conta com os rótulos exibidos. O jogo não simula diluição, precisão da seringa ou velocidade de administração.
-
-## Infusões no treino de doses
-
-O [protocolo de sequência rápida e sedoanalgesia pós-IOT do Nationwide Children’s Hospital](https://www.nationwidechildrens.org/-/media/nch/for-medical-professionals/clinical-pathways/rsi-pias_pathway.ashx) apresenta uma tabela de medicamentos após a intubação para pacientes até 50 kg. O treino usa duas taxas dentro das respectivas faixas iniciais. As concentrações finais são premissas fictícias de cada problema, sem instrução de preparo.
-
-| Exercício independente | Taxa da ordem | Concentração final informada | Resultado para 16 kg |
+| Agente | Referência IV da SBA | Critério do exercício | Rótulo simulado |
 |---|---|---|---|
-| Fentanil IV | 1 µg/kg/h | 10 µg/mL | 16 µg/h e 1,6 mL/h |
-| Midazolam IV | 0,05 mg/kg/h | 1 mg/mL | 0,8 mg/h e 0,8 mL/h |
+| Cetamina | 1 a 2 mg/kg | Qualquer dose na faixa quando o cenário pede perfil dissociativo | 250 mg em 5 mL |
+| Propofol | 2 mg/kg, com ressalva para crianças pequenas | Apenas no exercício estabilizado de 8 anos, com avaliação anestésica | 200 mg em 20 mL |
+| Rocurônio | 0,6 a 1,2 mg/kg | O exercício solicita especificamente o limite superior de 1,2 mg/kg | 50 mg em 5 mL |
 
-A taxa horária é distinta de uma dose em bolus. A solução final pode diferir da concentração da ampola. A [monografia de fentanil do RCH](https://pig.rch.org.au/pages/fentanyl) exemplifica essa diferença e descreve risco de depressão respiratória, inclusive na associação com benzodiazepínicos. A manutenção dentro das partidas continua sob responsabilidade da equipe fictícia.
+A apresentação de succinilcolina é uma alternativa para identificação. Os roteiros solicitam um bloqueador não despolarizante. O caso de fraqueza neuromuscular inclui discussão de hipercalemia com succinilcolina e resposta potencialmente prolongada ao bloqueio. Requer revisão especializada. O bloqueio neuromuscular não assegura anestesia ou analgesia. O exercício do propofol pressupõe avaliação do risco de hipotensão e analgesia assegurada pela equipe.
+
+Consulte as apresentações do Royal Children’s Hospital para [cetamina](https://pig.rch.org.au/pages/ketamine), [propofol](https://pig.rch.org.au/pages/propofol) e [rocurônio](https://pig.rch.org.au/pages/rocuronium-bromide), além da [bula de succinilcolina no DailyMed](https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=30f58922-3c74-4813-ace0-fcd2024acd09). São exemplos internacionais. Conferir apresentações brasileiras e distinguir cetamina racêmica de escetamina antes de adaptar os rótulos.
+
+## Programação da bomba após confirmação do tubo
+
+A [tabela de medicamentos pós-IOT do Nationwide Children’s Hospital, p. 9](https://www.nationwidechildrens.org/-/media/nch/for-medical-professionals/clinical-pathways/rsi-pias_pathway.ashx#page=9) é a fonte complementar para as faixas iniciais de infusão em pacientes de até 50 kg. As seringas representam soluções finais **fictícias**, já preparadas. Os volumes e concentrações simulados não são instruções de diluição. As faixas abaixo são horárias e não se aplicam a bolus.
+
+| Meta do canal | Agente | Faixa inicial usada | Rótulo simulado | Casos |
+|---|---|---|---|---|
+| Analgesia opioide com hipnose garantida pela equipe | Fentanil | 0,5 a 1 µg/kg/h | 500 µg em 50 mL | Lucas, Miguel e Nina |
+| Sedação com benzodiazepínico e analgesia garantida pela equipe | Midazolam | 0,05 a 0,1 mg/kg/h | 50 mg em 50 mL | Davi e Rafael |
+
+O estudante identifica a solução, seleciona a unidade e o modo contínuo e informa a concentração final, a dose por kg por hora, a massa por hora e a vazão. Depois de conferir, a bomba fica em espera. É necessário confirmar o início separadamente. O jogo representa um canal por partida e não modela titulação, efeitos cumulativos ou ajuste individual. A [monografia de fentanil do RCH](https://pig.rch.org.au/pages/fentanyl) aborda o risco de depressão respiratória, inclusive na associação com benzodiazepínicos.
+
+## Como auditar a correção
+
+Nos casos com IOT, abra **Medicações** após conferir os materiais. O prontuário exibe os objetivos da equipe. Os critérios estão em [pharmacy.js](pharmacy.js) e a distribuição por paciente em [cases.js](cases.js). A seção **Guia de IOT → Treino de doses** permite praticar com ordens prontas.
+
+1. Divida a quantidade total do rótulo pelo volume disponível para obter a concentração. Confira a unidade de massa.
+2. Multiplique a dose por kg pelo peso do caso. Na bomba, o resultado representa massa por hora.
+3. Divida o resultado sem arredondamento pela concentração. A unidade final é mL para o preparo ou mL/h para a bomba.
+4. Para a correção do jogo, arredonde separadamente a massa e o volume ou vazão a duas casas decimais. Não se modela a resolução real de seringas ou equipamentos.
+
+Exemplo para o manequim de 16 kg com uma escolha de cetamina de 1 mg/kg. O rótulo de 250 mg em 5 mL equivale a 50 mg/mL. A massa é 16 × 1 = 16 mg e o volume é 16 ÷ 50 = 0,32 mL. Com a escolha de 1,5 mg/kg, o mesmo exercício aceita 24 mg e 0,48 mL.
+
+Exemplo independente de conferência do canal de analgesia para o mesmo peso. Para uma taxa fictícia de 1 µg/kg/h e solução final de 500 µg em 50 mL, a concentração é 10 µg/mL. A massa horária é 16 µg/h e a vazão é 1,6 mL/h.
 
 ## Medicamentos dos casos sem IOT
 
@@ -51,4 +63,4 @@ A [apresentação oral de prednisolona de 5 mg/mL](https://www.healthdirect.gov.
 
 ## Antes da adoção curricular
 
-Revisar cada ordem com pediatra e farmacêutico. Conferir indicação, estado hemodinâmico, peso de referência, apresentações nacionais, limites, unidades, critérios de arredondamento, diluição, via, velocidade, titulação e contraindicações. Registrar protocolo, data, responsáveis e versão. As regras atuais validam a aritmética da prescrição mostrada, sem escolher autonomamente uma dose para o paciente.
+Revisar cada ordem com pediatra e farmacêutico. Conferir indicação, estado hemodinâmico, peso de referência, apresentações nacionais, limites, unidades, critérios de arredondamento, diluição, via, velocidade, titulação e contraindicações. Registrar protocolo, data, responsáveis e versão. O simulador compara as escolhas do estudante aos critérios pré-definidos de cada exercício.

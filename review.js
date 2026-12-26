@@ -2,7 +2,7 @@
 const actionNames={
   exam:'Avaliação ABCDE',bag:'Ventilação com bolsa',oxygen:'Oxigênio isolado',team:'Mobilização da equipe',
   iot:'Indicação de IOT',support:'Suporte sem IOT',gear:'Seleção de materiais',prep:'Pré-oxigenação e checagem',
-  calculate:'Cálculo de medicamentos',induce:'Indução',block:'Bloqueio neuromuscular',scope:'Laringoscopia',
+  program:'Programação da bomba',calculate:'Cálculo de medicamentos',induce:'Indução',block:'Bloqueio neuromuscular',scope:'Laringoscopia',
   abort:'Interrupção da tentativa',position:'Posição da lâmina',lift:'Exposição da glote',pass:'Passagem do tubo',
   miss:'Seleção anatômica',verify:'Confirmação do tubo',reposition:'Correção da profundidade',sedate:'Sedoanalgesia',
   vent:'Parâmetros ventilatórios',dopes:'Revisão DOPES',ignore:'Aumento isolado da FiO₂',finish:'Reavaliação final',

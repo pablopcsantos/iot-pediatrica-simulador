@@ -4,9 +4,9 @@
 
 Ao fim da partida, destacar o primeiro erro relevante e permitir repetir a partir da decisão anterior. Exibir lado a lado os sinais vitais, a conduta escolhida e o resultado após a nova tentativa. Acompanhar quantos estudantes corrigem a decisão sem abrir o guia.
 
-## 2. Separar prescrição, preparo e administração
+## 2. Comparar apresentações do mesmo medicamento
 
-Criar três níveis. No primeiro, entregar uma ordem pronta e pedir a massa e o volume. No segundo, oferecer o mesmo fármaco em diferentes concentrações. No terceiro, exigir seleção e justificativa da dose por kg de acordo com o cenário e o protocolo validado. Registrar separadamente erros de unidade, de concentração, de aritmética e de indicação.
+O treino livre oferece uma ordem pronta e a partida exige seleção do agente e da dose. Acrescentar duas apresentações do mesmo fármaco e pedir que o aluno justifique a escolha antes de calcular o volume. Registrar separadamente erros de unidade, de concentração, de aritmética e de indicação.
 
 ## 3. Simular a comunicação da equipe
 

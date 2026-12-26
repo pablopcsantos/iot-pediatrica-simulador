@@ -106,18 +106,24 @@ function update(){
 function examTable(){
   return '<div class="exam">'+s.c.exam.map((val,i)=>'<div><b>'+'ABCDE'[i]+'</b>'+val+'</div>').join('')+'</div>';
 }
+function chartGoals(){
+  if(!s.flags.gear||s.c.care)return '';
+  if(s.doses.infusion)return pumpScreen();
+  const roles=s.flags.confirmed?['infusion']:['induction','paralysis'].filter(role=>!s.doses[role]);
+  return roles.length?'<h3>Objetivos da equipe</h3>'+roles.map(role=>'<p>'+orderContext(s.c,role)+'</p>').join(''):'';
+}
 function scopePanel(){
   const poor=s.poor,done=s.stage==='verify';
-  const info=poor?'Visibilité insuffisante':done?'Après passage':!s.positioned?'Toque na valécula para posicionar a lâmina.':!s.lifted?'Lâmina posicionada.':'Toque na abertura glótica para passar o tubo.';
+  const info=poor?'Visão insuficiente':done?'Após a passagem':!s.positioned?(s.blade==='miller'?'Toque na epiglote para posicionar a lâmina reta.':'Toque na valécula para posicionar a lâmina.'):!s.lifted?'Lâmina posicionada.':'Toque na abertura glótica para passar o tubo.';
   return '<div class="camera"><div><i></i> VÍDEO · '+pad(s.attempts)+' / 02 <span>'+s.c.name+' · '+s.c.kg+' kg</span></div>'+
-    airway({positioned:s.positioned,lifted:s.lifted,poor,blind:s.c.event==='blind',passed:done,hard:hard(),aim})+'</div>'+
+    airway({straight:s.blade==='miller',positioned:s.positioned,lifted:s.lifted,poor,blind:s.c.event==='blind',passed:done,hard:hard(),aim})+'</div>'+
     (hard()?(aim||!poor&&!s.positioned?'<small>Selecione o ponto anatômico na imagem.</small>':''):
     '<p>'+info+'</p>'+(done?order('verify','Checar capnografia, tórax, ausculta e profundidade',true):
     (s.positioned&&!s.lifted?order('lift','Elevar a lâmina sem alavancar',true):'')+order('abort','Interromper tentativa')));
 }
 function drawPanel(){
   const el=$('actions');el.hidden=!tab;
-  el.className='glass'+(tab===4?' wide':tab===6&&['scope','verify'].includes(s.stage)?' scopeView':'');
+  el.className='glass'+(tab===4||tab===5&&phases[drug]?' wide':tab===6&&['scope','verify'].includes(s.stage)?' scopeView':'');
   if(!tab){el.innerHTML='';return;}
   const {c,flags:f,stage}=s;
   let body='';
@@ -183,7 +189,7 @@ function report(){
     '<div class="note '+(s.failed?'warning':'')+'">'+s.message+'</div>'+
     '<h3>Discussão do caso</h3><p>'+s.c.reason+'</p>'+
     (s.failed?'<p class="warning">Caso não concluído. Pontos parciais.</p>':'')+
-    (s.flags.gear||s.c.care&&s.c.care!=='watch'?'<h3>Conferência de doses</h3>'+(s.c.care?[s.c.care]:['induction','paralysis']).map(k=>'<p>'+calculation(s.c,k).solution+'</p>').join(''):'')+
+    (Object.keys(s.doses).length||s.c.care&&s.c.care!=='watch'?'<h3>Conferência de doses</h3>'+(s.c.care?[s.c.care]:Object.keys(s.doses)).map(k=>'<p>'+(s.doses[k]||calculation(s.c,k)).solution+'</p>').join(''):'')+
     '<small>O índice é o saldo dividido pelos pontos ganhos, com mínimo de zero. A pontuação mede adesão ao roteiro.</small>'+
     button('start:'+idx,'Repetir caso','order')+button('cases','Escolher outro caso','order primary')+
     button('archive','Histórico de partidas','order')+button('quiz','Praticar no quiz','order')+
@@ -195,17 +201,19 @@ function runAction(key,data){
   if(key==='vent'&&$('vt'))data=ventValues();
   const before=progressKey(s);
   const oldStage=s.stage;
-  const attempt=key==='calculate'||key==='asthma'||key==='croup';
+  const rx=key==='calculate'||key==='program';
+  const attempt=rx||key==='asthma'||key==='croup';
   const draft=attempt?{...data}:null;
   act(s,key,data,sec);
   const entry=s.log.at(-1);
-  if(attempt&&data&&s.wrong){
+  if(attempt&&!rx&&data&&s.wrong){
     const shown=v=>Number.isFinite(numberInput(v))?decimal(numberInput(v)):'inválido';
     entry.msg+=' Resposta registrada para '+prescriptions[data.drug].name+' — '+shown(data.mg)+' mg e '+shown(data.ml)+' mL'+(key==='asthma'?', '+shown(data.mcg)+' µg inalados':'')+'.';
   }
   if(key==='gear'&&data)entry.msg+=' Seleção — '+({mac:'Macintosh',miller:'Miller'}[data.blade]||'sem lâmina')+', '+({with:'com cuff',without:'sem cuff'}[data.cuff]||'tubo não selecionado')+', '+decimal(data.tube)+' mm.';
   if(key==='vent'&&data)entry.msg+=' Parâmetros — VC '+decimal(data.vt)+' mL/kg, FR '+data.rate+', PEEP '+data.peep+', FiO₂ '+data.oxygen+'%.';
   entry.fact=observation(s,entry);
+  if(hard()&&s.flags.confirmed&&!s.doses.infusion&&!s.wrong&&['verify','reposition'].includes(key))entry.fact+=' '+orderContext(s.c,'infusion');
   entry.v=readings(s,sec);
   saveRound();
   notice='';aim=false;
@@ -221,10 +229,16 @@ function runAction(key,data){
   if(hard()){
     tab=['scope','verify'].includes(s.stage)?6:s.wrong&&(attempt||key==='gear'||key==='vent')?tab:0;
     if(key==='exam'&&s.flags.exam&&!s.wrong)tab=1;
+    if(['program','sedate'].includes(key)&&!s.wrong){tab=5;drug='infusion';}
   }else if(s.stage==='rescue')tab=2;
   update();
   if(s.wrong&&attempt){
-    for(const k of ['mg','ml','mcg'])if($(k))$(k).value=draft[k]||'';
+    if(rx){
+      const form=$('rxForm');
+      if(form)for(const [name,value] of Object.entries(draft)){
+        if(form.elements[name])form.elements[name].value=value;
+      }
+    }else for(const k of ['mg','ml','mcg'])if($(k))$(k).value=draft[k]||'';
   }
 }
 function submitCommand(raw){
@@ -240,7 +254,25 @@ function submitCommand(raw){
     if(key==='gear'||key==='vent'||key==='induction'||key==='paralysis')return runAction('other');
     return runAction(key);
   }
-  if(['induction','paralysis','asthma','croup'].includes(key)){
+  const named=agentIn(raw);
+  if(key==='induce'&&named)return runAction(key,{agent:named});
+  if(key==='block'&&named)return runAction(key,{agent:named});
+  if(key==='inspectPump'){
+    if(s.doses.infusion){drug='infusion';tab=5;}
+    else notice=s.flags.confirmed?orderContext(s.c,'infusion'):'Canal sem programação.';
+    update();return;
+  }
+  if(key==='sedate'&&named)return runAction(key,{agent:named});
+  if(key==='sedate'&&!s.doses.infusion&&s.flags.confirmed){
+    notice='Informe o fármaco para este canal. '+orderContext(s.c,'infusion');update();return;
+  }
+  if(phases[key]){
+    if(!named||s.c.care||!s.flags.gear||(key==='infusion'&&!s.flags.confirmed)){
+      notice=!named?'Informe um fármaco por vez.':'Etapa indisponível neste contexto.';update();return;
+    }
+    selectedAgent=named;drug=key;tab=5;update();return;
+  }
+  if(['asthma','croup'].includes(key)){
     drug=key;tab=5;update();return;
   }
   if(key==='gear'||key==='vent'){
@@ -276,6 +308,9 @@ function handle(value){
   if(hard()&&s.log.length&&s.stage!=='done'&&['guide','chapter','quiz','flowchart','practice'].includes(key))return;
   if(studyAction(key,param))return;
   if(key==='drug'){
+    if(phases[param]&&(!s.flags.gear||s.c.care)){
+      notice='Confira a indicação e os materiais antes de abrir o preparo.';update();return;
+    }
     if(s.doses[param]){notice=s.doses[param].solution;update();return;}
     drug=param;notice='';update();return;
   }
@@ -309,7 +344,7 @@ function handle(value){
     const [step,tip]=suggest(s);
     return show('Dica do plantão','<p>'+tip+'</p>'+button('close','Voltar ao atendimento','order primary')+(step&&step!==tab?button('tab:'+step,'Abrir '+shortcuts[step-1][1],'order'):''));
   }
-  if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Sem achados registrados.</p>')+'<h3>Evolução</h3><p>'+(message()||'Aguardando conduta.')+'</p><small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
+  if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Sem achados registrados.</p>')+'<h3>Evolução</h3><p>'+(message()||'Aguardando conduta.')+'</p>'+chartGoals()+'<small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
   if(key==='history')return s.stage==='done'&&!s.interrupted?report():show('Registro de ações',sessionSummary(roundData())+historyList(),'review');
   if(key==='pause')return show('Simulação pausada','<p>'+c.title+' · '+clock(sec)+'</p>'+button('close','Retomar simulação','order primary')+button('restart','Reiniciar caso','order'));
   if(key==='sound'){audio??=new AudioContext();audio.resume();beep=!beep;navigation();}
@@ -331,9 +366,15 @@ document.addEventListener('submit',e=>{
   }
   if(dialog.open||sync()||s.stage==='done')return;
   if(form.id==='commandForm')return submitCommand($('command').value);
+  if(form.id==='rxForm'){
+    const role=form.dataset.key;
+    const data={drug:role};
+    for(const name of ['agent','unit','mode','strength','perKg','amount','volume'])data[name]=form.elements[name]?.value;
+    return runAction(role==='infusion'?'program':'calculate',data);
+  }
   if(form.id==='doseForm'){
     const key=form.dataset.key;
-    runAction(prescriptions[key].route==='IV'?'calculate':key,{drug:key,mg:$('mg').value,ml:$('ml').value,mcg:$('mcg')?.value});
+    runAction(key,{drug:key,mg:$('mg').value,ml:$('ml').value,mcg:$('mcg')?.value});
   }
 });
 dialog.addEventListener('change',e=>{
@@ -360,7 +401,7 @@ document.addEventListener('keydown',e=>{
 });
 $('actions').addEventListener('input',e=>{
   if(e.target.type==='range')refreshVent();
-  if(e.target.type==='radio')s[e.target.name]=e.target.value;
+  if(e.target.type==='radio'&&['blade','cuff'].includes(e.target.name))s[e.target.name]=e.target.value;
   if(e.target.type==='checkbox')s.gear=[...document.querySelectorAll('.item input:checked')].map(el=>+el.value);
   if(e.target.id==='tube')s.tube=+e.target.value;
 });

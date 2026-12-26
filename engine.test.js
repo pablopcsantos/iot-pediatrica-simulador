@@ -3,11 +3,15 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createCase,act,suggest,tubeSize,targetRate,materials}=require('./engine');
 const cases=require('./cases');
-const gear=c=>({blade:'mac',cuff:'with',items:materials.map((_,i)=>i),tube:tubeSize(c)});
+const gear=c=>({blade:c.age===2?'miller':'mac',cuff:'with',items:materials.map((_,i)=>i),tube:tubeSize(c)});
 const {calculation}=require('./training');
 function prepare(s){
   for(const key of ['bag','exam','iot','team','gear'])act(s,key,key==='gear'?gear(s.c):null);
-  for(const drug of ['induction','paralysis'])act(s,'calculate',{drug,...calculation(s.c,drug)});
+  const kg=s.c.kg;
+  const induction=s.c.name==='Miguel'?{agent:'propofol',strength:10,perKg:2,amount:52,volume:5.2}:
+    {agent:'ketamine',strength:50,perKg:1,amount:kg,volume:kg/50};
+  act(s,'calculate',{drug:'induction',unit:'mg',...induction});
+  act(s,'calculate',{drug:'paralysis',agent:'rocuronium',unit:'mg',strength:10,perKg:1.2,amount:kg*12/10,volume:kg*12/100});
   for(const key of ['prep','induce','block'])act(s,key);
   assert.equal(s.stage,'ready');
 }
@@ -29,7 +33,12 @@ function intubate(s){
     act(s,'reposition');
   }
   assert.ok(s.flags.confirmed);
-  act(s,'sedate');
+  const kg=s.c.kg;
+  const pump=['Davi','Rafael'].includes(s.c.name)?{agent:'midazolam',unit:'mg',strength:1,perKg:.05,amount:kg/20,volume:kg/20}:
+    {agent:'fentanyl',unit:'µg',strength:10,perKg:1,amount:kg,volume:kg/10};
+  act(s,'program',{drug:'infusion',mode:'continuous',...pump});
+  assert.ok(s.doses.infusion&&!s.flags.sedation);
+  act(s,'sedate');assert.ok(s.flags.sedation);
 }
 for(const c of cases)test(c.title,()=>{
   const s=createCase(c);

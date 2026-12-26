@@ -1,8 +1,6 @@
 'use strict';
 // Orders belong only to the fictional scenarios. No patient input or clinical dosing service.
 const prescriptions={
-  induction:{name:'Cetamina',route:'IV',perKg:1,strength:50,pack:5,color:'#efbf5a'},
-  paralysis:{name:'Rocurônio',route:'IV',perKg:1.2,strength:10,pack:5,color:'#ff826f'},
   croup:{name:'Prednisolona',route:'oral',perKg:1,strength:5,pack:30,color:'#79cbfe'},
   asthma:{name:'Prednisolona',route:'oral',perKg:2,max:50,strength:5,pack:30,color:'#79cbfe'}
 };
@@ -63,4 +61,4 @@ function readings(s,time){
   }
   return v;
 }
-if(typeof module!=='undefined')module.exports={prescriptions,numberInput,calculation,checkDose,settingsFor,newClock,renew,tick,readings};
+if(typeof module!=='undefined')module.exports={decimal,prescriptions,numberInput,calculation,checkDose,settingsFor,newClock,renew,tick,readings};

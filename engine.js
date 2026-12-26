@@ -1,6 +1,7 @@
 'use strict';
 const doseEngine=typeof module!=='undefined'?require('./training'):{calculation,checkDose,prescriptions};
 const scoring=typeof module!=='undefined'?require('./scoring'):{scoringRules,progressKey,grade};
+const pharmacy=typeof module!=='undefined'?require('./pharmacy'):{validateOrder,describeOrder,agents};
 const materials = [
   'Bolsa, máscara, O₂ e reservatório', 'Aspirador testado e sondas',
   'Videolaringoscópio e lâmina selecionada', 'Tubos, guia e reservas ±0,5 mm',
@@ -38,7 +39,8 @@ function suggest(s) {
   if(s.stage==='verify') return [6,'Confira a curva de CO₂, expansão, ausculta e profundidade.'];
   if(s.stage==='deep') return [6,'Reavalie a profundidade do tubo com o especialista.'];
   if(!f.confirmed) return [6,'Inicie a laringoscopia com monitorização contínua.'];
-  if(!f.sedation) return [5,'Mantenha analgesia e sedação. O bloqueador não garante conforto.'];
+  if(!s.doses.infusion)return [5,'Programe a bomba conforme a meta do caso. A equipe mantém sedoanalgesia durante a conferência.'];
+  if(!f.sedation)return [5,'Confira o canal, a unidade e a vazão. Inicie a infusão e reavalie o paciente.'];
   if(s.stage==='disconnect') return [7,'Restaure a ventilação e investigue DOPES.'];
   if(!f.stable) return [7,'Ajuste e aplique os parâmetros no ventilador. Verifique a resposta.'];
   return [1,'Reavalie o ABCDE e prepare a transferência monitorizada.'];
@@ -116,24 +118,28 @@ function act(s, action, data, time=0) {
     if(f.gear) return record('Materiais conferidos.');
     if(!Array.isArray(data?.items))return error('Pedido incompleto.');
     s.gear=[...data.items]; s.tube=data.tube; s.blade=data.blade; s.cuff=data.cuff;
-    if(s.blade!=='mac'||s.cuff!=='with')return error('O kit deste roteiro pede lâmina curva e tubo com balonete. Confira a curvatura, o cuff e o balão piloto.',3);
+    if((s.blade!=='mac'&&!(c.age<=2&&s.blade==='miller'))||s.cuff!=='with')
+      return error('Este exercício usa tubo com balonete e '+(c.age<=2?'lâmina reta ou curva.':'lâmina curva.'),3);
     const missing=materials.filter((_,i)=>!s.gear.includes(i));
     if(missing.length) return error('Enfermagem aguarda o pedido completo. Falta incluir '+missing.join(', ').toLowerCase()+'.',3);
     if(s.tube!==tubeSize(c)) return error('Revise a estimativa inicial para tubo com cuff. Para este exercício, use '+(c.age===2?'3,5 mm aos 2 anos.':'idade ÷ 4 + 3,5 mm.'),3);
     return advance('gear','Enfermagem confirmou equipamentos testados, tubo e reservas. Acesso pérvio e sedoanalgesia de manutenção preparada.');
   }
-  if(action==='calculate'){
+  if(action==='calculate'||action==='program'){
     const key=data?.drug;
-    if(!f.gear||c.care||!['induction','paralysis'].includes(key))return error('Aguarde indicação, equipe e conferência dos materiais.');
-    if(s.doses[key])return record('Preparo já conferido.');
-    const problem=doseEngine.checkDose(c,key,data);
-    if(problem)return error(problem+' Preparo bloqueado. Confira peso, prescrição e concentração.',5);
-    s.doses[key]=doseEngine.calculation(c,key);
-    return record('Preparo conferido, sem administrar. '+s.doses[key].solution);
+    const pump=action==='program';
+    if(c.care||!f.gear)return error('Aguarde indicação, equipe e conferência dos materiais.');
+    if(pump?(key!=='infusion'||!f.confirmed):!['induction','paralysis'].includes(key))
+      return error('Etapa incompatível. A programação da bomba requer confirmação do tubo neste exercício.');
+    if(s.doses[key])return record('Etapa já conferida. Nenhuma dose adicional.');
+    const result=pharmacy.validateOrder(c,key,data);
+    if(result.error)return error(result.error+pharmacy.describeOrder(data));
+    s.doses[key]=result.order;
+    return record((pump?'Bomba em espera. Confira e inicie o canal. ':'Preparo conferido, sem administrar. ')+result.order.solution);
   }
   if(action==='prep'){
     if(!f.gear||!f.bag) return error('Garanta ventilação eficaz, equipe, acesso e material de resgate antes da checagem final.');
-    if(!s.doses.induction||!s.doses.paralysis)return error('Cheque os cálculos de cetamina e rocurônio antes da indução.');
+    if(!s.doses.induction||!s.doses.paralysis)return error('Confira o indutor e o bloqueador antes da indução.');
     if(f.prep) return record('Checagem já concluída.');
     v[1]=c.lung?96:99;
     return advance('prep','Cabeça alinhada, pré-oxigenação com ventilação assistida, perfusão e acesso revistos. Doses conferidas em dupla. Plano de resgate confirmado.');
@@ -152,19 +158,24 @@ function act(s, action, data, time=0) {
   }
   if(action==='induce'){
     if(!f.prep) return error('Indução bloqueada. '+suggest(s)[1],10);
+    if(data?.agent&&data.agent!==s.doses.induction.agent)return error('O agente solicitado diverge do indutor conferido.');
     if(f.induced) return record('Anestesia já induzida. A equipe mantém hipnose e ventilação.');
     v[3]-=4;v[4]-=2;
-    return advance('induced','Cetamina administrada sob supervisão. Hipnose confirmada. Equipe mantém oxigenação e monitora a pressão.');
+    return advance('induced',pharmacy.agents[s.doses.induction.agent].name+' sob supervisão. Hipnose confirmada. Equipe mantém oxigenação e monitora a pressão.');
   }
   if(action==='block'){
     if(!f.induced) return error('Bloqueio impedido. Rocurônio não seda nem fornece analgesia. Assegure anestesia adequada.',15);
+    if(data?.agent&&data.agent!==s.doses.paralysis.agent)return error('O agente solicitado diverge do bloqueador conferido.');
     if(f.block) return record('Bloqueio já estabelecido.');
     s.stage='ready';
     return advance('block','Rocurônio administrado. Tempo de ação transcorrido na simulação. Bloqueio confirmado e suporte mantido.');
   }
   if(action==='sedate'){
     if(!f.confirmed) return error('O esquema de manutenção está previsto para após confirmação do tubo. A equipe assegura anestesia durante a sequência.');
-    return advance('sedation','Analgesia e sedação contínuas iniciadas, com titulação pela equipe e monitorização hemodinâmica.');
+    if(!s.doses.infusion)return error('Não há programação conferida para a bomba.');
+    if(data?.agent&&data.agent!==s.doses.infusion.agent)return error('O fármaco solicitado diverge da programação conferida.');
+    if(f.sedation)return record('Bomba já em funcionamento. Não houve nova administração.');
+    return advance('sedation','Infusão iniciada. '+s.doses.infusion.solution+' A equipe confirma sedoanalgesia e reavalia ventilação e perfusão.');
   }
   if(action==='scope'){
     if(s.stage!=='ready') return error('Laringoscopia indisponível. '+suggest(s)[1]);
@@ -174,11 +185,11 @@ function act(s, action, data, time=0) {
       v[1]=91;
       return record('Visão obstruída e queda da SpO₂. Interrompa agora e reoxigene.');
     }
-    return record('Identifique a valécula e posicione a ponta da lâmina curva.');
+    return record(s.blade==='miller'?'Identifique a epiglote para elevação direta.':'Identifique a valécula e posicione a ponta da lâmina curva.');
   }
   if(s.stage==='scope'){
-    if(action==='position'&&!s.poor){s.positioned=true;return record('Ponta na valécula. Eleve sem alavancar.');}
-    if(action==='lift'&&!s.positioned&&!s.poor)return error('A lâmina não está na valécula.',3);
+    if(action==='position'&&!s.poor){s.positioned=true;return record(s.blade==='miller'?'Ponta sob a epiglote. Eleve sem alavancar.':'Ponta na valécula. Eleve sem alavancar.');}
+    if(action==='lift'&&!s.positioned&&!s.poor)return error('A lâmina ainda não foi posicionada.',3);
     if(action==='lift'&&!s.poor){s.lifted=true;return record('Pregas à vista. Selecione a abertura glótica para avançar sob visão direta.');}
     if(action==='pass'&&s.lifted&&!s.poor){
       s.stage='verify';v[2]=targetRate(c);v[5]=40;

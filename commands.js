@@ -1,13 +1,25 @@
 'use strict';
 // Recognize one order at a time. Never treat an unknown string as an intervention.
+const agentPatterns={
+  ketamine:/\b([ck]etamina|quetamina|ketamine)\b/,
+  propofol:/\bpropofol\b/,
+  rocuronium:/\b(rocuronio|rocuronium)\b/,
+  succinylcholine:/\b(succinilcolina|suxametonio|succinylcholine)\b/,
+  midazolam:/\bmidazolam\b/,
+  fentanyl:/\b(fentanil|fentanyl|fentanila)\b/
+};
+function agentIn(text){
+  const t=text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return Object.keys(agentPatterns).find(k=>agentPatterns[k].test(t));
+}
 const lexicon={
   exam:/\b(abcde?|avaliacao|examinar|examino|exame fisico|avaliar|avalio)\b/,
   bag:/\b(ambu|bvm|bolsa|reoxigen\w*|ventilacao (manual|assistida)|ventilar com mascara|ventilar|ventilo|ventilacao com mascara)\b/,
   team:/\b(ajuda|apoio|equipe|deleg\w+|funcoes|distribuir tarefas|anestesista|reforco)\b/,
   gear:/\b(materiais|material|equipamentos?|kit|carrinho|bandeja|lamina|instrumental)\b/,
   prep:/\b(preparo final|pre ?oxigen\w*|checagem final|checklist|posicionar (o )?(paciente|cabeca|crianca))\b/,
-  induction:/\b([ck]etamina|quetamina|ketamine)\b/,
-  paralysis:/\b(rocuronio|rocuronium)\b/,
+  induction:/\b([ck]etamina|quetamina|ketamine|propofol)\b/,
+  paralysis:/\b(rocuronio|rocuronium|succinilcolina|succinylcholine|suxametonio)\b/,
   induce:/\b(induz\w*|inducao|hipnose)\b/,
   block:/\b(bloque\w*|paralis\w*|relaxante muscular)\b/,
   scope:/\b(laringoscop\w+|videolaringoscop\w+|expor a via aerea)\b/,
@@ -17,7 +29,8 @@ const lexicon={
   abort:/\b(abort\w+|interromp\w+|suspender|parar|recuar|desistir|retirar (a )?lamina)\b/,
   verify:/\b(capno\w*|auscult\w*|etco2|confirmar|verificar (a )?posicao|checar (o )?tubo|verifico (o )?tubo)\b/,
   reposition:/\b(reposicion\w*|tracionar (o )?tubo|recuar (o )?tubo|corrigir (a )?(posicao|profundidade)|retirar alguns)\b/,
-  sedate:/\b(sed\w*|analges\w*|analgosed\w*|manutencao)\b/,
+  infusion:/\b(fentanil|fentanyl|fentanila|midazolam)\b/,
+  sedate:/\b(bomba|infusao|sed\w*|analges\w*|analgosed\w*|manutencao)\b/,
   vent:/\b(ventilador|ventilacao mecanica|vm|vcv|parametros|ventilacao invasiva)\b/,
   dopes:/\b(dopes?|circuito|reconectar|desconexao|reconecto|conexao)\b/,
   asthma:/\b(salbutamol|albuterol|broncodilat\w+|asma)\b/,
@@ -32,6 +45,7 @@ function interpret(raw,s){
   if(/^(nao (indico |indicar |realizar |fazer )?(iot|intuba[rc]\w*|intubo)|(?:manter |mantenho |continuar )?(suporte|tratamento (?:clinico|conservador))(?: (?:sem|nao invasivo sem) (iot|intubacao))?|sem (iot|intubacao)|suporte nao invasivo)$/.test(t))return 'support';
   t=t.replace('sem alavancar','').replace('sem pressao positiva','');
   if(/\b(nao|sem|nunca|contraindico|suspendo|contraindicado)\b/.test(t))return null;
+  if(Object.values(agentPatterns).filter(re=>re.test(t)).length>1)return null;
   const matches=new Set(Object.entries(lexicon).filter(([,re])=>re.test(t)).map(([k])=>k));
   const remove=(...keys)=>keys.forEach(k=>matches.delete(k));
   if(matches.has('asthma'))remove('croup');
@@ -42,6 +56,8 @@ function interpret(raw,s){
   if(matches.has('vent'))remove('bag');
   if(matches.has('dopes'))remove('vent','bag','watch');
   if(matches.has('prep'))remove('bag');
+  if(matches.has('sedate'))remove('verify');
+  if(matches.has('infusion'))remove('sedate');
   if(matches.has('induction'))remove('induce');
   if(matches.has('paralysis'))remove('block');
   if(matches.has('team')&&/\b(delegar|distribuir)\b/.test(t))remove('gear');
@@ -49,6 +65,8 @@ function interpret(raw,s){
   if(matches.size&&/\b(e|apos|antes) (indicar |fazer )?(iot|intuba\w+|oxigenio|o2)\b/.test(t)&&!matches.has('bag'))return null;
   if(matches.size){
     const [key]=matches;
+    if(['sedate','infusion'].includes(key)&&/\b(iniciar|inicio|ligar|ligo|acionar|aciono|inicie|infundir)\b/.test(t))return 'sedate';
+    if(key==='sedate')return 'inspectPump';
     if(key==='bag'&&s.stage==='disconnect')return 'dopes';
     if(key==='induction'&&s.doses.induction&&!t.includes('prepar'))return 'induce';
     if(key==='paralysis'&&s.doses.paralysis&&!t.includes('prepar'))return 'block';
@@ -66,7 +84,7 @@ function observation(s,entry){
     exam:'Exame registrado.',bag:'Há expansão torácica bilateral. Ventilação assistida em curso.',
     oxygen:'Saturação atualizada no monitor.',team:'Equipe presente e funções distribuídas.',
     gear:'Material conferido.',prep:'Checagem concluída.',iot:'IOT indicada.',support:'Suporte sem IOT definido.',
-    calculate:'Preparo conferido. Nenhum fármaco administrado.',induce:'Hipnose confirmada.',block:'Bloqueio estabelecido.',
+    program:'Canal programado e em espera.',calculate:'Preparo conferido. Nenhum fármaco administrado.',induce:'Hipnose confirmada.',block:'Bloqueio estabelecido.',
     scope:s.poor?'Campo obstruído. Queda da SpO₂.':'Campo visual disponível.',
     position:'Ponta posicionada.',lift:'Campo exposto.',pass:'Tubo introduzido. Ventilação manual em curso.',
     abort:'Tentativa interrompida.',verify:s.stage==='deep'?'Curva sustentada e murmúrio ausente à esquerda. Marca avançada.':'Curva sustentada e expansão bilateral. Tubo fixado.',
@@ -77,4 +95,4 @@ function observation(s,entry){
   };
   return facts[entry.action]||'Registro atualizado.';
 }
-if(typeof module!=='undefined')module.exports={interpret,observation};
+if(typeof module!=='undefined')module.exports={interpret,observation,agentIn};

@@ -2,6 +2,8 @@
 // Vitals in order: HR, SpO2, RR, systolic, diastolic, ETCO2 (null = unavailable).
 const cases = [
   {
+    inducers:['ketamine'],pump:'fentanyl',
+    inductionGoal:'Após a crise, a equipe selecionou um perfil dissociativo com analgesia. Acompanhe secreções e perfusão.',
     name:'Lucas', age:4, kg:16, title:'Crise convulsiva', level:'Intermediário',
     story:'Após uma crise prolongada, Lucas chega sonolento, com respiração superficial e pausas frequentes.',
     vitals:[142,88,8,94,58,null],
@@ -17,6 +19,8 @@ const cases = [
     care:'asthma', reason:'A ventilação está preservada e há resposta ao tratamento da asma. Continue a vigilância. Exaustão, alteração de consciência ou piora da entrada de ar exigem escalada.'
   },
   {
+    inducers:['ketamine'],pump:'midazolam',
+    inductionGoal:'Em pneumonia com reserva respiratória baixa, a meta do roteiro é indução dissociativa com analgesia. Reveja a hemodinâmica antes de induzir.',
     name:'Davi',age:2,kg:12,title:'Pneumonia grave',level:'Avançado',
     story:'Febre há quatro dias. Apesar de oxigênio em alta concentração, Davi está cada vez menos responsivo e o esforço respiratório diminuiu.',
     vitals:[165,84,13,90,53,null],
@@ -32,6 +36,8 @@ const cases = [
     care:'croup',reason:'Neste quadro leve de crupe, a criança está confortável em repouso. Evite agitação e reavalie estridor em repouso, fadiga e consciência.'
   },
   {
+    inducers:['propofol'],pump:'fentanyl',specialist:true,
+    inductionGoal:'Após estabilização e avaliação anestésica, o exercício solicita um hipnótico IV de ação breve, sem efeito analgésico. A equipe assegura analgesia e monitora a pressão.',
     name:'Miguel',age:8,kg:26,title:'Fraqueza progressiva',level:'Intermediário',
     story:'Miguel está internado com fraqueza ascendente. Agora não consegue eliminar secreções e tem dificuldade para terminar frases.',
     vitals:[123,91,10,107,63,null],
@@ -47,6 +53,8 @@ const cases = [
     care:'watch', reason:'A consciência melhora e a ventilação permanece eficaz. O antecedente de convulsão isoladamente não indica IOT. Mantenha observação e investigue a causa.'
   },
   {
+    inducers:['ketamine'],pump:'midazolam',
+    inductionGoal:'Após a submersão, o operador solicita um agente dissociativo com efeito broncodilatador. Mantenha aspiração e vigilância hemodinâmica.',
     name:'Rafael',age:6,kg:22,title:'Submersão',level:'Avançado',
     story:'Resgatado de uma piscina, Rafael mantém pulso, mas apresenta respiração irregular e hipoxemia apesar de oxigênio.',
     vitals:[136,82,9,100,61,null],
@@ -55,6 +63,8 @@ const cases = [
     event:'deep', lung:true
   },
   {
+    inducers:['ketamine'],pump:'fentanyl',
+    inductionGoal:'Após discussão com toxicologia, o exercício pede indução dissociativa sob supervisão. Reavalie depressão residual e efeito aditivo antes de qualquer manutenção.',
     name:'Nina',age:4,kg:15,title:'Sonolência súbita',level:'Avançado',
     story:'Após possível ingestão de sedativos, Nina evolui com pausas respiratórias. O suporte inicial não restabeleceu ventilação espontânea eficaz.',
     vitals:[112,87,7,92,58,null],

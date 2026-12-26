@@ -7,6 +7,10 @@ const vm=require('node:vm');
 const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 const html=read('index.html');
+const submitRx=(submit,key,agent,unit,strength,perKg,amount,volume,mode='continuous')=>{
+  const fields={agent,unit,strength,perKg,amount,volume,mode};
+  submit('rxForm',{dataset:{key},elements:Object.fromEntries(Object.entries(fields).map(([k,value])=>[k,{value:String(value)}]))});
+};
 function controller(saved={}){
   const nodes={};
   const checked=[],events={};
@@ -39,16 +43,22 @@ function controller(saved={}){
   return {click,nodes,checked,context,submit,wait,saved};
 }
 test('Interface oferece as ações até a revisão, inclusive após reoxigenação',()=>{
-  const {click,nodes,checked,context}=controller();
+  const {click,nodes,checked,context,submit}=controller();
   click('tab:2','act:bag','tab:1','act:exam','act:iot','tab:3','act:team','tab:4');
   for(const [,value] of nodes.actions.innerHTML.matchAll(/type="checkbox" value="(\d+)"/g))checked.push({value});
   nodes.tube={value:'4.5'};
   vm.runInContext("s.blade='mac';s.cuff='with'",context);
   click('act:gear','tab:5','drug:induction');
-  context.runAction('calculate',{drug:'induction',mg:16,ml:'0,32'});
+  assert.match(nodes.actions.innerHTML,/Propofol/);
+  submitRx(submit,'induction','ketamine','mg',50,1,16,'0,32');
   click('drug:paralysis');
-  context.runAction('calculate',{drug:'paralysis',mg:'19,2',ml:'1,92'});
-  click('tab:2','act:prep','tab:5','act:induce','act:block','tab:6','act:scope','act:abort','act:bag','tab:6','act:scope','position','act:lift','pass','act:verify','tab:5','act:sedate');
+  submitRx(submit,'paralysis','rocuronium','mg',10,'1,2','19,2','1,92');
+  click('tab:2','act:prep','tab:5','act:induce','act:block','tab:6','act:scope','act:abort','act:bag','tab:6','act:scope','position','act:lift','pass','act:verify','tab:5','drug:infusion');
+  assert.match(nodes.actions.innerHTML,/Seringa pronta/);
+  submitRx(submit,'infusion','fentanyl','µg',10,1,16,'1,6');
+  assert.match(nodes.actions.innerHTML,/EM ESPERA/);
+  click('act:sedate');
+  assert.match(nodes.actions.innerHTML,/EM INFUSÃO/);
   for(const [key,value] of Object.entries({vt:7,rate:20,peep:5,oxygen:40})){
     nodes[key]={value,dataset:{unit:''}};nodes['o'+key]={};
   }
@@ -98,12 +108,16 @@ test('Modo difícil até o final, sem atalhos, alternativas, dicas ou vazamento 
   assert.match(nodes.actions.innerHTML,/Miller/);
   for(let i=0;i<8;i++)checked.push({value:i});
   nodes.tube={value:'4.5'};vm.runInContext("s.blade='mac';s.cuff='with'",context);
-  click('act:gear');
+  click('act:gear','chart');
+  assert.match(nodes.modal.innerHTML,/perfil dissociativo/);
+  assert.doesNotMatch(nodes.modal.innerHTML,/Cetamina|Propofol|Rocurônio/);
+  click('close');
   for(const [name,key,mg,ml] of [['cetamina','induction',16,'0,32'],['rocurônio','paralysis','19,2','1,92']]){
-    cmd(name);assert.match(nodes.actions.innerHTML,/doseForm/);
+    cmd(name);assert.match(nodes.actions.innerHTML,/rxForm/);
     assert.doesNotMatch(nodes.actions.innerHTML,/Continuar em|Induzir com|Bloquear com/);
-    nodes.mg={value:mg};nodes.ml={value:ml};
-    submit('doseForm',{dataset:{key}});
+    const induction=key==='induction';
+    assert.doesNotMatch(nodes.actions.innerHTML,/Propofol|Succinilcolina/);
+    submitRx(submit,key,induction?'ketamine':'rocuronium','mg',induction?50:10,induction?1:1.2,mg,ml);
   }
   cmd('pré oxigenar');cmd('induzir com cetamina');cmd('bloquear com rocurônio');
   cmd('laringoscopia');
@@ -113,7 +127,16 @@ test('Modo difícil até o final, sem atalhos, alternativas, dicas ou vazamento 
   cmd('abortar');cmd('ambu');cmd('laringoscopia');wait(8000);click('position');cmd('elevar lâmina');
   assert.equal(vm.runInContext('timer.until-timer.elapsed',context),22);
   assert.doesNotMatch(nodes.actions.innerHTML,/data-do="pass"/);
-  cmd('passar o tubo');click('pass');cmd('capnografia e ausculta');cmd('sedoanalgesia');cmd('ventilador');
+  cmd('passar o tubo');click('pass');cmd('capnografia e ausculta');cmd('programar bomba com fentanil');
+  assert.match(nodes.actions.innerHTML,/Fentanil/);
+  assert.doesNotMatch(nodes.actions.innerHTML,/Midazolam/);
+  submitRx(submit,'infusion','fentanyl','µg',10,.5,8,.8);
+  assert.match(nodes.actions.innerHTML,/EM ESPERA/);
+  cmd('conferir bomba');
+  assert.match(nodes.actions.innerHTML,/EM ESPERA/);
+  cmd('iniciar bomba');
+  assert.match(nodes.actions.innerHTML,/EM INFUSÃO/);
+  cmd('ventilador');
   for(const [key,value] of Object.entries({vt:7,rate:20,peep:5,oxygen:40}))nodes[key]={value};
   click('act:vent');cmd('reavaliar e concluir');
   assert.match(nodes.modal.innerHTML,/100 \/ 100/);
@@ -171,7 +194,7 @@ test('Quatro blocos de quiz, correção, autoavaliação, revisão e persistênc
   const seen=new Set();
   for(let group=0;group<4;group++){
     click('beginQuiz:'+group);
-    for(let n=0;n<5;n++){
+    for(let n=0;n<15;n++){
       const q=vm.runInContext('questions[quizState.list[quizState.rows.length]]',context);
       assert.equal(seen.has(q.question),false);seen.add(q.question);
       if(q.choices){
@@ -190,10 +213,10 @@ test('Quatro blocos de quiz, correção, autoavaliação, revisão e persistênc
     assert.match(nodes.modal.innerHTML,/100%/);
     click('quiz');
   }
-  assert.equal(seen.size,20);
+  assert.equal(seen.size,60);
   const reload=controller(saved);
   reload.click('archive','quizHistory','reviewQuiz:0');
-  assert.match(reload.nodes.modal.innerHTML,/5 questões/);
+  assert.match(reload.nodes.modal.innerHTML,/15 questões/);
 });
 test('Resposta incompleta dá crédito parcial e pode ser refeita',()=>{
   const {click,submit,nodes,context}=controller();
@@ -203,4 +226,11 @@ test('Resposta incompleta dá crédito parcial e pode ser refeita',()=>{
   assert.match(nodes.modal.innerHTML,/33%/);
   click('retryQuiz');
   assert.match(nodes.modal.innerHTML,/Questão 1 de 1/);
+});
+
+test('Lâmina reta e curva têm alvos distintos e o modo difícil omite as legendas',()=>{
+  const {context}=controller();
+  assert.match(context.airway({straight:true}),/Posicionar sob a epiglote/);
+  assert.match(context.airway({}),/Posicionar na valécula/);
+  assert.doesNotMatch(context.airway({straight:true,hard:true}),/Posicionar sob a epiglote/);
 });
