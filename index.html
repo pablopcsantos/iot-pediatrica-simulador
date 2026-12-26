@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IOT Pediátrica · Simulador de emergência</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cases.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="guide.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><path fill="#47e5cd" d="M14 2h12q2 0 2 3v7h7q3 0 3 3v10q0 3-3 3h-7v7q0 3-3 3H15q-3 0-3-3v-7H5q-3 0-3-3V15q0-3 3-3h7V5q0-3 2-3"/><path d="M3 21h9l4-7 5 13 4-9 2 3h10" fill="none" stroke="#0a1e28" stroke-width="2.5" stroke-linejoin="round"/></svg>IOT Pediátrica</div>
+  <nav id="navigation"></nav><div id="options"></div>
+</header>
+<main>
+  <div id="room"><img src="assets/sala.webp" alt="Manequim pediátrico visto da cabeceira do leito em uma sala de emergência"><svg id="device" viewBox="0 0 880 495" aria-hidden="true"></svg></div>
+  <div class="shade"></div>
+  <div id="time" class="glass"></div>
+  <section id="patient" class="glass"></section>
+  <section id="monitor" class="glass" aria-label="Monitor de sinais vitais"></section>
+  <div id="tools"></div>
+  <div id="feedback" role="status"></div>
+  <aside id="actions" class="glass" hidden></aside>
+</main>
+<footer><div id="bar"></div><small>Simulação educacional • Sem validade assistencial</small></footer>
+<dialog id="modal" aria-labelledby="title"></dialog>
+<noscript>Ative o JavaScript para usar o simulador.</noscript>
+</body>
+</html>
