@@ -25,7 +25,7 @@ function diagram(){
     fork(node('5 · Conferir profundidade','Verificar simetria, marca do tubo e cuff. Corrigir e reconfirmar se necessário.',5),node('Reavaliar imediatamente','Verificar perfusão, equipamento e tubo. Persistindo dúvida, retirar e reoxigenar. Retomar em 2 ou acionar resgate.',5))+
     onward+node('6 · Fixar e manter suporte','Garantir sedoanalgesia. Conferir a bomba, ajustar ventilação, monitorar e reavaliar após cada movimentação.',6)+
     '</div><p>Não aguarde o cronômetro se houver deterioração. A via aérea difícil prevista e a impossibilidade de oxigenar exigem estratégias específicas com equipe experiente.</p>'+
-    button('chapter:7','Fontes e limites','order'),'guide');
+    button('chapter:8','Fontes e limites','order'),'guide');
 }
 const quizGroups=['Teoria · Múltipla escolha','Teoria · Discursivas','Casos · Múltipla escolha','Casos · Discursivas','Todas as questões'];
 const groupOf=q=>(q.topic==='Teoria'?0:2)+(q.choices?0:1);
@@ -125,34 +125,51 @@ function quizHistory(){
   show('Histórico de quizzes',storageWarning()+button('quiz','Escolher quiz','order primary')+
     (quizList.map((r,i)=>button('reviewQuiz:'+i,'<span>'+quizGroups[r.g]+'<br><small>'+new Date(r.at).toLocaleString('pt-BR')+' · '+r.rows.length+' questões</small></span>'+quizRate(r.rows),'order')).join('')||'<p>Nenhum quiz concluído.</p>'),'review');
 }
-const practiceOrders=[
-  {key:'induction',name:'Cetamina',perKg:1,strength:50,unit:'mg',volume:'mL'},
-  {key:'paralysis',name:'Rocurônio',perKg:1.2,strength:10,unit:'mg',volume:'mL'},
-  {key:'fentanyl',name:'Fentanil',perKg:1,strength:10,unit:'µg/h',volume:'mL/h'},
-  {key:'midazolam',name:'Midazolam',perKg:0.05,strength:1,unit:'mg/h',volume:'mL/h'},
-  {key:'propofol',name:'Propofol',perKg:2,strength:10,unit:'mg',volume:'mL'}
-];
+// Reuse the game's labels. Each exercise specifies a single fictional order.
+const practiceOrders=[['ketamine',1],['rocuronium',1.2],['fentanyl',1],['midazolam',.05],['propofol',2]].map(([key,perKg])=>{
+  const a=agents[key],suffix=a.pump?'/h':'';
+  return {...a,key,perKg,massUnit:a.unit,unit:a.unit+suffix,volume:'mL'+suffix,rateUnit:a.unit+'/kg'+suffix};
+});
 let practiceIndex=0,weightIndex=0;
 const weights=[12,15,16,22,26];
-function practiceValues(order,kg){
-  const amount=Math.round(kg*order.perKg*100)/100;
-  return [amount,Math.round(amount/order.strength*100)/100];
+function practiceValues(p,kg){
+  const raw=Math.round(p.perKg*10000)*kg;
+  return [roundDose(raw),roundDose(raw,p.strength)];
+}
+function solutionSteps(p,kg){
+  const [mass,volume]=practiceValues(p,kg);
+  const u=p.massUnit;
+  return '<ol class="mathSteps">'+[
+    ['Concentração',p.strength*p.pack+' '+u+' ÷ '+p.pack+' mL = '+p.strength+' '+u+'/mL'],
+    [p.pump?'Massa por hora':'Massa da dose',kg+' kg × '+decimal(p.perKg)+' '+p.rateUnit+' = '+decimal(mass)+' '+p.unit],
+    [p.pump?'Vazão':'Volume',decimal(mass)+' '+p.unit+' ÷ ('+p.strength+' '+u+'/mL) = '+decimal(volume)+' '+p.volume],
+    ['Prova real',decimal(volume)+' '+p.volume+' × '+p.strength+' '+u+'/mL ÷ '+kg+' kg = '+decimal(p.perKg)+' '+p.rateUnit]
+  ].map(([label,line])=>'<li><b>'+label+'</b>'+line+'</li>').join('')+'</ol>';
+}
+function calculationFeedback(p,kg,values){
+  const [mass,volume]=practiceValues(p,kg);
+  const expected=[p.strength,mass,volume];
+  const errors=['Concentração incorreta. Divida a massa de todo o rótulo pelo volume total.',
+    'Revise a massa. Multiplique o peso pela ordem por kg, conservando a unidade de tempo.',
+    'Revise '+(p.pump?'a vazão':'o volume')+'. Divida a massa calculada pela concentração.'];
+  const wrong=expected.findIndex((v,i)=>v!==values[i]);
+  const factor=wrong<0?1:values[wrong]/expected[wrong];
+  const warning=[1000,.001].some(n=>Math.abs(n-factor)<1e-8)?' Diferença de mil vezes. Verifique mg e µg.':
+    [10,.1].some(n=>Math.abs(n-factor)<1e-8)?' Confira a posição da vírgula.':'';
+  return '<div class="note '+(wrong<0?'':'warning')+'" role="status"><b>'+(wrong<0?'Cálculo correto':errors[wrong]+warning)+'</b></div>'+solutionSteps(p,kg);
 }
 function practice(response=null){
-  const p=practiceOrders[practiceIndex],kg=weights[weightIndex];
-  const [amount,volume]=practiceValues(p,kg);
-  const unit=p.unit.split('/')[0],rate=p.unit.includes('/');
-  const correct=response&&response[0]===amount&&response[1]===volume;
+  const p=practiceOrders[practiceIndex],kg=weights[weightIndex],u=p.massUnit;
   show('Treino de doses',studyNav('practice')+
-    '<p>Exercícios independentes de conferência de uma ordem fictícia. Escolha o medicamento e o peso. As concentrações de infusão são hipóteses do exercício.</p>'+
+    '<p>Confira a ordem fictícia usando o rótulo. Os pesos e as apresentações pertencem ao exercício. Não use para prescrever.</p>'+
     '<label class="row">Medicamento<select id="practiceDrug">'+practiceOrders.map((o,i)=>'<option value="'+i+'" '+(i===practiceIndex?'selected':'')+'>'+o.name+'</option>').join('')+'</select></label>'+
     '<label class="row">Peso<select id="practiceKg">'+weights.map((v,i)=>'<option value="'+i+'" '+(i===weightIndex?'selected':'')+'>'+v+' kg</option>').join('')+'</select></label>'+
-    '<div class="note"><b>'+p.name+' IV · '+(rate?'Infusão pós-IOT':'Sequência rápida')+'</b><p>Ordem de '+decimal(p.perKg)+' '+unit+'/kg'+(rate?'/h':'')+' · '+(rate?'Solução final':'Frasco')+' de '+p.strength+' '+unit+'/mL</p></div>'+
-    '<form id="mathForm"><div class="pair">'+[p.unit,p.volume].map((u,i)=>'<label>'+(i?'Volume':'Dose')+' ('+u+')<input type="text" name="field'+i+'" inputmode="decimal" required maxlength="10" autocomplete="off" value="'+(Number.isFinite(response?.[i])?decimal(response[i]):'')+'"></label>').join('')+
+    '<div class="note"><b>'+p.name+' IV · '+(p.pump?'Infusão pós-IOT':'Dose única')+'</b><p>Ordem de '+decimal(p.perKg)+' '+p.rateUnit+' · '+(p.pump?'Seringa pronta':'Frasco')+' com '+p.strength*p.pack+' '+u+' em '+p.pack+' mL</p></div>'+
+    '<form id="mathForm"><div class="mathInputs">'+[['Concentração',u+'/mL'],[p.pump?'Massa por hora':'Dose',p.unit],[p.pump?'Vazão':'Volume',p.volume]].map(([label,unit],i)=>'<label>'+label+' ('+unit+')<input type="text" name="field'+i+'" inputmode="decimal" required maxlength="10" autocomplete="off" value="'+(Number.isFinite(response?.[i])?decimal(response[i]):'')+'"></label>').join('')+
     '</div><button class="order primary" type="submit">Conferir cálculo</button></form>'+
-    (response?'<div class="note '+(correct?'':'warning')+'"><b>'+(correct?'Cálculo correto':response[0]!==amount?'Revise a dose':'Revise o volume')+'</b><p>'+kg+' kg × '+decimal(p.perKg)+' '+unit+'/kg'+(rate?'/h':'')+' = '+decimal(amount)+' '+p.unit+'<br>'+decimal(amount)+' '+p.unit+' ÷ '+p.strength+' '+unit+'/mL = '+decimal(volume)+' '+p.volume+'</p></div>'+button('another','Outro peso','order'):'')+
-    '<small>Estas ordens não devem ser combinadas ou usadas para prescrever. Uma taxa por hora não corresponde a um bolus. Confira a fonte e o protocolo da instituição.</small>'+
-    button('chapter:7','Fontes e limites','order'),'review');
+    (response?calculationFeedback(p,kg,response)+button('another','Outro peso','order'):'<details><summary>Preciso de uma pista</summary>Rótulo ÷ volume total → concentração. Peso × ordem por kg → massa. Massa ÷ concentração → volume ou vazão.</details>')+
+    '<small>Uma taxa por hora não corresponde a um bolus. Confira a fonte e o protocolo da instituição.</small>'+
+    button('chapter:7','Revisar cálculo de doses','order')+button('chapter:8','Fontes e limites','order'),'review');
 }
 function studyAction(key,param){
   switch(key){
@@ -182,7 +199,7 @@ function studySubmit(form){
     advanceQuiz([...form.querySelectorAll('input:checked')].map(el=>+el.value));return true;
   }
   if(form.id==='mathForm'){
-    practice([numberInput(form.elements.field0.value),numberInput(form.elements.field1.value)]);return true;
+    practice([0,1,2].map(i=>numberInput(form.elements['field'+i].value)));return true;
   }
   return false;
 }

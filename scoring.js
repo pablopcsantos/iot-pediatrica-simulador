@@ -15,6 +15,7 @@ function grade(s,entry,before,drug){
   const changed=before!==progressKey(s);
   entry.outcome='neutral';
   entry.delta=0;
+  if(entry.action==='giveUp'){entry.balance=s.points;return;}
   if(entry.loss){
     entry.outcome=entry.action==='timeout'?'timeout':'wrong';
     entry.delta=-penalty;

@@ -6,7 +6,7 @@ const cases=require('./cases');
 const gear=c=>({blade:c.age===2?'miller':'mac',cuff:'with',items:materials.map((_,i)=>i),tube:tubeSize(c)});
 const {calculation}=require('./training');
 function prepare(s){
-  for(const key of ['bag','exam','iot','team','gear'])act(s,key,key==='gear'?gear(s.c):null);
+  for(const key of ['bag','exam','iot','team','gear'])act(s,key,key==='gear'?gear(s.c):key==='iot'?{ids:[0]}:null);
   const kg=s.c.kg;
   const induction=s.c.name==='Miguel'?{agent:'propofol',strength:10,perKg:2,amount:52,volume:5.2}:
     {agent:'ketamine',strength:50,perKg:1,amount:kg,volume:kg/50};
@@ -45,7 +45,7 @@ for(const c of cases)test(c.title,()=>{
   if(c.care){
     act(s,'exam');
     if(c.care==='asthma')act(s,'oxygen');
-    act(s,'support');
+    act(s,'support',{ids:[1]});
     act(s,c.care,c.care==='watch'?null:{...calculation(c,c.care),mcg:1200});
     assert.equal(s.attempts,0);
   }else{
@@ -78,7 +78,7 @@ test('Bloqueio sem anestesia, atraso e recuperação',()=>{
 });
 test('Materiais incompletos e calibre inadequado',()=>{
   const s=createCase(cases[0]);
-  for(const k of ['bag','exam','iot','team'])act(s,k);
+  for(const k of ['bag','exam','iot','team'])act(s,k,k==='iot'?{ids:[0]}:null);
   act(s,'gear',{items:[1],tube:4.5});
   assert.ok(!s.flags.gear);
   act(s,'gear',{...gear(s.c),tube:6.5});
@@ -112,7 +112,7 @@ test('Pressão e volume fora de limites, resposta à FiO₂ e ventilação minut
 });
 test('Suporte isolado ou IOT indevida não concluem o roteiro',()=>{
   for(const c of cases){
-    const s=createCase(c);act(s,'exam');act(s,c.care?'iot':'support');
+    const s=createCase(c);act(s,'exam');act(s,c.care?'iot':'support',{ids:[0]});
     assert.ok(!s.flags.plan);
     assert.equal(s.points,0);assert.equal(s.errors,1);
   }

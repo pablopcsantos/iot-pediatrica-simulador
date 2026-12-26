@@ -1,6 +1,6 @@
 'use strict';
 const actionNames={
-  exam:'Avaliação ABCDE',bag:'Ventilação com bolsa',oxygen:'Oxigênio isolado',team:'Mobilização da equipe',
+  giveUp:'Desistência',exam:'Avaliação ABCDE',bag:'Ventilação com bolsa',oxygen:'Oxigênio isolado',team:'Mobilização da equipe',
   iot:'Indicação de IOT',support:'Suporte sem IOT',gear:'Seleção de materiais',prep:'Pré-oxigenação e checagem',
   program:'Programação da bomba',calculate:'Cálculo de medicamentos',induce:'Indução',block:'Bloqueio neuromuscular',scope:'Laringoscopia',
   abort:'Interrupção da tentativa',position:'Posição da lâmina',lift:'Exposição da glote',pass:'Passagem do tubo',
@@ -9,7 +9,7 @@ const actionNames={
   asthma:'Tratamento da asma',watch:'Observação',croup:'Tratamento do crupe',timeout:'Prazo encerrado'
 };
 const outcomes={right:'Acerto',wrong:'Erro',neutral:'Sem pontuação',timeout:'Tempo esgotado'};
-const results={won:'Concluído',lost:'Game Over',timeout:'Tempo esgotado',rescue:'Resgate da equipe',left:'Interrompido'};
+const results={gaveUp:'Desistência',won:'Concluído',lost:'Game Over',timeout:'Tempo esgotado',rescue:'Resgate da equipe',left:'Interrompido'};
 const signed=n=>(n>0?'+':'')+n;
 const safe=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const logKey='iot-round-v2-';
@@ -18,7 +18,7 @@ const recentRounds=new Map();
 function roundData(){
   return {id:s.id,at:s.started,idx,mode:s.mode,limit:s.limit,rules:s.rules,seconds:sec,points:s.points,
     hits:s.hits,errors:s.errors,attempts:s.attempts,log:s.log,
-    result:s.interrupted||s.stage!=='done'?'left':s.gameOver?'lost':s.timeout?'timeout':s.failed?'rescue':'won'};
+    result:s.gaveUp?'gaveUp':s.interrupted||s.stage!=='done'?'left':s.gameOver?'lost':s.timeout?'timeout':s.failed?'rescue':'won'};
 }
 // Save one snapshot per round, so closing the tab also preserves interrupted games.
 function saveRound(){
@@ -55,12 +55,14 @@ function reviewLog(log,blind=false){
     <small>${clock(Number(l.time))} · Saldo ${safe(l.balance)}</small></div>
     ${blind?'':'<strong>'+safe(actionNames[l.action]||'Outra conduta')+'</strong>'}
     <p>${safe(blind?l.fact:l.msg)}</p>
+    ${l.rationale?'<div class="reasonReview"><b>Justificativa'+(l.written?' escrita':'')+'</b><p>'+safe(l.rationale)+'</p>'+(l.written?'<small>O jogo avalia a conduta. Revise o texto com o modelo ao fim do caso.</small>':'')+'</div>':''}
     <small>FC ${safe(l.v[0])} bpm · SpO₂ ${safe(l.v[1])}% · FR ${safe(l.v[2])} irpm</small>
   </li>`).join('')+'</ol>';
 }
 function archive(){
   const rows=getRounds().filter(r=>archiveFilter<0||r.idx===archiveFilter);
   const won=rows.filter(r=>r.result==='won').length;
+  const withdrawals=rows.filter(r=>r.result==='gaveUp').length;
   const errors=rows.reduce((n,r)=>n+r.errors,0);
   const hits=rows.reduce((n,r)=>n+r.hits,0);
   const rate=hits+errors?Math.round(100*hits/(hits+errors))+'%':'—';
@@ -71,7 +73,7 @@ function archive(){
     <span>${r.hits} acertos<br>${r.errors} erros</span>${icon('next',16)}`,'order round')).join('');
   show('Histórico de partidas',storageWarning()+(hard()&&s.stage!=='done'&&s.log.length?'':button('quizHistory','Histórico de quizzes','chart'))+
     '<label class="row">Caso<select id="filterCase"><option value="-1">Todos os casos</option>'+cases.map((c,i)=>'<option value="'+i+'" '+(archiveFilter===i?'selected':'')+'>'+c.title+'</option>').join('')+'</select></label>'+
-    '<div class="note">'+'Partidas '+rows.length+' · Concluídas '+won+' · '+rate+' de acertos nas condutas avaliadas</div>'+
+    '<div class="note">'+'Partidas '+rows.length+' · Concluídas '+won+' · Desistências '+withdrawals+' · '+rate+' de acertos nas condutas avaliadas</div>'+
     (list||'<p>Nenhuma partida anterior neste filtro.</p>')+
     '<div class="row">'+(first?button('page:'+(archivePage-1),'Anteriores','chart'):'')+
     (rows.length>first+10?button('page:'+(archivePage+1),'Próximas','chart'):'')+'</div>'+
@@ -85,5 +87,5 @@ function roundDetails(i){
     '<p>'+results[row.result]+' · '+new Date(row.at).toLocaleString('pt-BR')+' · '+(row.mode==='hard'?'Difícil':'Fácil')+'</p>'+
     sessionSummary(row)+'<p>Acerto +'+safe(r.reward)+' · Erro −'+safe(r.penalty)+' · Limite de erros '+safe(r.maxErrors)+
     ' · '+(row.limit?safe(row.limit)+' s por decisão':'Sem prazo')+' · Tentativas de IOT '+safe(row.attempts)+'</p>'+
-    '<h3>Decisões em ordem cronológica</h3>'+reviewLog(row.log)+button('pick:'+row.idx,'Treinar este caso','order primary'),'review');
+    discussion(cases[row.idx])+'<h3>Decisões em ordem cronológica</h3>'+reviewLog(row.log)+button('pick:'+row.idx,'Treinar este caso','order primary'),'review');
 }

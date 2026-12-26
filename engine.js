@@ -45,6 +45,17 @@ function suggest(s) {
   if(!f.stable) return [7,'Ajuste e aplique os parâmetros no ventilador. Verifique a resposta.'];
   return [1,'Reavalie o ABCDE e prepare a transferência monitorizada.'];
 }
+// The first two findings are relevant. Only the displayed order is randomized.
+function checkReason(c,mode,data){
+  if(mode==='hard'){
+    const text=String(data?.text??'').trim().slice(0,600);
+    return {text,valid:(text.match(/\p{L}+/gu)||[]).length>=3,feedback:'Explique sua decisão em uma frase com os achados do caso.'};
+  }
+  const ids=Array.isArray(data?.ids)?[...new Set(data.ids)]:[];
+  return {text:ids.map(i=>c.evidence[i]).join(' '),
+    valid:ids.length>0&&ids.every(i=>i===0||i===1),
+    feedback:'Reveja os motivos selecionados. '+c.evidence.slice(0,2).join(' ')};
+}
 function act(s, action, data, time=0) {
   if(s.stage==='done') return;
   const {c,v,flags:f}=s;
@@ -53,6 +64,11 @@ function act(s, action, data, time=0) {
     s.message=msg;
     s.wrong=loss>0;
     const entry={msg,loss,time,action,v:[...s.v]};
+    if((action==='iot'||action==='support')&&data&&f.exam){
+      const reason=checkReason(c,s.mode,data);
+      entry.rationale=reason.text;
+      entry.written=s.mode==='hard';
+    }
     scoring.grade(s,entry,before,data?.drug);
     s.log.push(entry);
     return s;
@@ -65,6 +81,10 @@ function act(s, action, data, time=0) {
     return record(msg,loss);
   }
   const advance=(key,msg)=>{ f[key]=true; return record(msg); };
+  if(action==='giveUp'){
+    s.stage='done';s.failed=true;s.gaveUp=true;
+    return record('Você desistiu. A equipe assumiu o caso simulado.');
+  }
   if(action==='timeout'){
     s.stage='done';s.failed=true;s.timeout=true;
     return record('Tempo esgotado. A equipe assumiu o atendimento simulado.',10);
@@ -109,8 +129,10 @@ function act(s, action, data, time=0) {
   }
   if(action==='iot'||action==='support'){
     if(!f.exam) return error('Faça a avaliação ABCDE antes de definir a estratégia. Trate ameaças imediatas em paralelo.');
-    if((action==='iot')===Boolean(c.care)) return error(c.care?'IOT adiada. Há ventilação eficaz e proteção preservada. Trate a causa e reavalie.':c.reason,10);
     if(f.plan) return record('Estratégia mantida. '+suggest(s)[1]);
+    const reason=checkReason(c,s.mode,data);
+    if(!reason.valid)return error(reason.feedback);
+    if((action==='iot')===Boolean(c.care)) return error(c.care?'IOT adiada. Há ventilação eficaz e proteção preservada. Trate a causa e reavalie.':c.reason,10);
     return advance('plan',c.care?'Suporte sem IOT neste momento. Trate a causa e programe reavaliação.':c.reason);
   }
   if(action==='gear'){

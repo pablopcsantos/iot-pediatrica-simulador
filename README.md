@@ -9,14 +9,20 @@ Simulador educacional em português de decisões na sequência rápida de intuba
 1. No GitHub, escolha **Code → Download ZIP** e extraia a pasta inteira.
 2. Abra **index.html** no Edge, Chrome ou Firefox atualizado. Mantenha a pasta assets ao lado dos arquivos. Não precisa instalar Unity, Node, servidor ou extensões.
 3. Em **Configurações**, escolha **Fácil** ou **Difícil** e o tempo por decisão. Salvar reinicia o caso. A configuração fica no navegador quando permitido.
-4. Selecione um dos oito **Casos clínicos** ou sorteie outro. O relógio começa ao abrir o caso. O limite inicial é de 90 segundos. Ajuste entre 15 e 300 segundos ou desative. Com o limite ativo, a laringoscopia inteira usa o menor valor entre o limite escolhido e 30 segundos. Esses prazos são regras do jogo, sem valor clínico.
+4. Ao abrir, o simulador sorteia um dos oito casos. Em **Casos clínicos**, você também pode escolher um caso ou sortear outro. O relógio começa ao abrir o caso. O limite inicial é de 90 segundos. Ajuste entre 15 e 300 segundos ou desative. Com o limite ativo, a laringoscopia inteira usa o menor valor entre o limite escolhido e 30 segundos. Esses prazos são regras do jogo, sem valor clínico.
 5. A contagem se renova ao avançar. Repetir ordens, errar ou abrir painéis não repõe tempo. Pausa, diálogos e aba oculta suspendem relógio, som e monitor. Se o tempo acabar, a equipe assume e a revisão mostra a pontuação parcial, sem salvar vitória.
+
+O som do monitor começa habilitado. Em navegadores que bloqueiam reprodução automática, clique na sala ou use o teclado para liberar o áudio. O ícone do alto-falante alterna o som. A enfermeira Lia apresenta o caso e responde às condutas em balões de texto. A voz da personagem fica para uma etapa futura.
+
+Use **Desisto** e confirme para encerrar o atendimento, mesmo antes de dar a primeira ordem. O histórico registra **Desistência** e preserva o saldo parcial, sem conceder vitória. Trocar ou reiniciar um caso em andamento continua sendo uma interrupção.
 
 ### Modos de jogo
 
 No **Fácil**, use os botões inferiores ou as teclas de 1 a 7. **Dica** orienta a próxima decisão. **Registro** mostra a evolução. Esc fecha painéis. O guia inclui anatomia e cálculos. No fim, volte a **Avaliação** para reavaliar.
 
-No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alternativas de conduta, guia, dicas ou atalhos numéricos. Depois de uma solicitação específica, o simulador abre o instrumento, a bandeja ou o formulário correspondente. Os comandos são reconhecidos localmente por palavras e expressões em português, com ou sem acentos. Frases ambíguas podem ser rejeitadas ou mal interpretadas. Confira a resposta na tela. O texto livre não é salvo.
+Após o ABCDE, indique IOT ou mantenha suporte. No fácil, selecione um ou mais motivos que sustentem a escolha. Marcar uma justificativa incompatível impede o avanço e conta como um erro. O diálogo pausa o relógio. Cancelar não repõe o tempo.
+
+No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alternativas de conduta, guia, dicas ou atalhos numéricos. Depois de uma solicitação específica, o simulador abre o instrumento, a bandeja ou o formulário correspondente. Os comandos são reconhecidos localmente por palavras e expressões em português, com ou sem acentos. Frases ambíguas podem ser rejeitadas ou mal interpretadas. Confira a resposta na tela. As ordens digitadas são interpretadas localmente. Ao escrever “indicar IOT” ou “não intubar” após o ABCDE, você deve justificar a decisão no campo que se abre. A justificativa é salva no histórico local e pode ser comparada aos achados de referência na revisão. Só a conduta recebe nota automática. Não insira dados de pacientes reais.
 
 <details>
 <summary>Vocabulário do modo difícil para instrutores</summary>
@@ -41,9 +47,9 @@ Digite apenas números, com vírgula ou ponto decimal. Arredonde os resultados f
 
 ### Guia, quiz e treino de doses
 
-Abra **Guia de IOT** e escolha uma das quatro seções. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. O quiz tem 60 questões, com 15 em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
+Abra **Guia de IOT** e escolha uma das quatro seções. A aula **Quando indicar IOT?** compara trajetórias após uma crise convulsiva. A aula **Cálculo de doses** inclui leitura de rótulos, conversão de unidades, massa, volume, vazão, prova real e exemplos de erro decimal. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. O quiz tem 60 questões, com 15 em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
 
-O **Treino de doses** permite praticar a conferência de cetamina, propofol e rocurônio ou taxas horárias de fentanil e midazolam. O treino livre usa ordens prontas e pode ser feito separadamente das partidas. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
+O **Treino de doses** permite praticar a conferência de cetamina, propofol e rocurônio ou taxas horárias de fentanil e midazolam. O treino livre pede concentração, massa e volume ou vazão, mostra a primeira etapa incorreta, usa ordens prontas e pode ser feito separadamente das partidas. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
 
 ### Pontuação e histórico
 
@@ -68,6 +74,7 @@ O guia adota as recomendações da SBA para via aérea difícil pediátrica como
 ## Desenvolvimento
 
 - **cases.js** contém os roteiros e achados na admissão.
+- **team.js** reúne as falas da enfermeira, os formulários de justificativa e a discussão dos achados.
 - **study.js** e **questions.js** contêm o fluxo interativo, exercícios e quiz.
 - **scoring.js** e **review.js** classificam as condutas e organizam as partidas no navegador.
 - **pharmacy.js** define os rótulos simulados, as faixas e os critérios para o preparo IV e a bomba.
@@ -77,7 +84,17 @@ O guia adota as recomendações da SBA para via aérea difícil pediátrica como
 - **engine.js** resolve decisões, pré-condições, intercorrências e respostas do monitor.
 - **app.js** controla a sala, a interface dos equipamentos, as curvas, o som e a revisão.
 - **guide.js** reúne aulas e links às referências. **art.js** contém símbolos e sobreposições na sala.
-- **assets** contém a sala e a fonte Inter em subconjuntos latinos, com licença SIL OFL em OFL.txt.
+- **assets** contém a sala, a fonte Inter em subconjuntos latinos (SIL OFL em OFL.txt) e as três imagens do guia. Os créditos e links também aparecem abaixo de cada figura.
+
+#### Imagens do guia
+
+Reproduções em tamanho ajustado, sem alterações de conteúdo. Cada imagem mantém a licença indicada.
+
+- [Macintosh Blades](https://commons.wikimedia.org/wiki/File:Macintosh_Blades.jpg), Sasata, 2010, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- [Laryngoscope-Miller](https://commons.wikimedia.org/wiki/File:Laryngoscope-Miller.JPG), DiverDave, 2010, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+- [Laryngoscopic View of the Glottis](https://commons.wikimedia.org/wiki/File:EB1911_Voice_-_Laryngoscopic_View_of_the_Glottis.jpg), Mandl, Encyclopædia Britannica, 11ª ed., 1911, v. 28, p. 173, fig. 4, domínio público.
+
+#### Testes
 
 Use Node 20 ou superior para executar os testes com `node --test`. Não há dependências de execução. Para testar o modo servidor, use `python -m http.server 8000 --bind 127.0.0.1` na pasta e acesse http://127.0.0.1:8000.
 

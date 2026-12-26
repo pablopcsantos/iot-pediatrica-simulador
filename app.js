@@ -8,7 +8,7 @@ const ib=(key,action,title)=>button(action,icon(key),'ib',title);
 const order=(action,label,primary=false)=>button('act:'+action,label+icon('next',16),'order '+(primary?'primary':''));
 const tags=c=>`<span>${icon('person',16)}${c.age} anos</span><span>${icon('weight',16)}${c.kg} kg</span>`;
 const dialog=$('modal');
-let s,idx,tab,sec,chapter=0,beep=false,audio,lastBeat=0,completed={};
+let s,idx,tab,sec,chapter=0,beep=true,audio,lastBeat=0,completed={};
 try{completed=JSON.parse(localStorage.getItem('iot-v1')||'{}')||{};}catch{}
 let config=settingsFor(),timer,stamp,drug='',aim=false,visibleVitals,notice='';
 try{config=settingsFor(JSON.parse(localStorage.getItem('iot-settings')));}catch{}
@@ -46,7 +46,8 @@ function navigation(){
   document.body.classList.toggle('hard',hard());
   $('navigation').innerHTML=button('home',icon('sim')+'Simulador','selected')+button('cases',icon('cases')+'Casos clínicos')+(!hard()||s.stage==='done'?button('guide',icon('guide')+'Guia de IOT'):button('study',icon('guide')+'Estudar'))+button('archive',icon('history')+'Histórico')+button('settings',icon('settings')+'Configurações');
   $('options').innerHTML=ib(beep?'volume':'mute','sound',beep?'Silenciar monitor':'Ativar som do monitor')+ib('full','full','Alternar tela cheia');
-  $('time').innerHTML=icon('clock',18)+'<div><small>'+(s.stage==='done'?'Total':config.limit?(s.stage==='scope'?'Tentativa':'Decisão'):'Total')+'</small><strong id="elapsed"></strong></div>'+ib('pause','pause','Pausar simulação')+ib('reset','restart','Reiniciar caso');
+  $('time').innerHTML=icon('clock',18)+'<div><small>'+(s.stage==='done'?'Total':config.limit?(s.stage==='scope'?'Tentativa':'Decisão'):'Total')+'</small><strong id="elapsed"></strong></div>'+ib('pause','pause','Pausar simulação')+ib('reset','restart','Reiniciar caso')+
+    (s.stage==='done'?'':button('giveUp','Desisto','giveUp'));
   paintTime();
   if(hard()){
     if(!$('commandForm'))$('bar').innerHTML='<form id="commandForm"><span>Difícil</span><input type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" id="command" aria-label="Conduta" placeholder="Digite sua conduta"><button type="submit">Enviar '+icon('next',18)+'</button></form>';
@@ -100,7 +101,7 @@ function update(){
     ${i<3?'<canvas width="340" height="108"></canvas>':''}
     <b id="v${i}" class="${(i===1&&s.v[1]<92)||(i===4&&s.v[5]===0)?'alarm':''}">${i===3?s.v[3]+'/'+s.v[4]:s.v[i===4?5:i]??'—'}</b></div>`).join('')+(s.v[5]!==null?'<canvas id="capno" width="500" height="55"></canvas>':'');
   document.body.classList.toggle('in-action',!!tab);
-  $('feedback').innerHTML=!tab&&message()?button('history',icon(s.wrong||notice?'alert':'check',20)+message(),s.wrong||notice?'warning':''):'';
+  $('feedback').innerHTML=!tab?button('history',nursingFeedback(),s.wrong||notice?'warning':''):'';
   paintVitals();drawPanel();
 }
 function examTable(){
@@ -131,7 +132,7 @@ function drawPanel(){
   else switch(tab){
     case 1:
       body=(!f.exam?'<p>Verifique via aérea, respiração, circulação, estado neurológico e exposição.</p>'+order('exam','Avaliar ABCDE',true):examTable())+
-       (!f.plan?'<h3>Qual é a sua conduta?</h3>'+order('iot','Indicar IOT em sequência rápida')+order('support','Manter suporte sem IOT'):order('finish','Reavaliar e concluir atendimento',true));break;
+       (!f.exam?'':!f.plan?'<h3>Qual é a sua conduta?</h3>'+order('iot','Indicar IOT em sequência rápida')+order('support','Manter suporte sem IOT'):order('finish','Reavaliar e concluir atendimento',true));break;
     case 2:
       body='<p>Observe a expansão do tórax e a resposta no monitor.</p>'+order('oxygen','Ofertar O₂ sem pressão positiva')+order('bag',stage==='rescue'?'Reoxigenar e mudar a estratégia':'Abrir via aérea e ventilar com bolsa e máscara a duas pessoas')+order('prep','Posicionar, pré-oxigenar e fazer checagem final');break;
     case 3:
@@ -149,7 +150,7 @@ function drawPanel(){
   const [ic,title]=shortcuts[tab-1];
   const next=hard()||drug?0:suggest(s)[0];
   el.innerHTML='<div class="heading">'+icon(ic,23)+title+button('chart',c.age+' anos · '+c.kg+' kg','mini','Prontuário de '+c.name)+(stage==='scope'?'':ib('close','close','Fechar painel'))+'</div><div class="content">'+
-   (message()?'<div role="status" class="note '+(s.wrong||notice?'warning':'')+'">'+message()+'</div>':'')+body+
+   '<div role="status" class="note '+(s.wrong||notice?'warning':'')+'">'+nursingFeedback()+'</div>'+body+
    (s.log.length&&next&&next!==tab?button('tab:'+next,'Continuar em '+shortcuts[next-1][1]+icon('next',16),'jump'):'')+'</div>';
   el.querySelector('.content').scrollTop=0;
   if($('vc')) refreshVent();
@@ -184,10 +185,10 @@ function historyList(){
   return storageWarning()+reviewLog(s.log,hard()&&s.stage!=='done');
 }
 function report(){
-  show(s.gameOver?'Game Over':s.timeout?'Tempo esgotado':s.failed?'Resgate pela equipe':'Atendimento concluído',
+  show(s.gaveUp?'Desistência registrada':s.gameOver?'Game Over':s.timeout?'Tempo esgotado':s.failed?'Resgate pela equipe':'Atendimento concluído',
     sessionSummary(roundData())+'<p>'+s.c.title+' · '+s.attempts+' tentativa(s) de IOT · Índice '+s.score+' / 100</p>'+
     '<div class="note '+(s.failed?'warning':'')+'">'+s.message+'</div>'+
-    '<h3>Discussão do caso</h3><p>'+s.c.reason+'</p>'+
+    storageWarning()+discussion(s.c)+
     (s.failed?'<p class="warning">Caso não concluído. Pontos parciais.</p>':'')+
     (Object.keys(s.doses).length||s.c.care&&s.c.care!=='watch'?'<h3>Conferência de doses</h3>'+(s.c.care?[s.c.care]:Object.keys(s.doses)).map(k=>'<p>'+(s.doses[k]||calculation(s.c,k)).solution+'</p>').join(''):'')+
     '<small>O índice é o saldo dividido pelos pontos ganhos, com mínimo de zero. A pontuação mede adesão ao roteiro.</small>'+
@@ -197,6 +198,7 @@ function report(){
 }
 function runAction(key,data){
   if(sync()||s.stage==='done')return;
+  if(['iot','support'].includes(key)&&s.flags.exam&&!s.flags.plan&&!data)return explainPlan(key);
   if(key==='gear'&&$('tube'))data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value,blade:s.blade,cuff:s.cuff};
   if(key==='vent'&&$('vt'))data=ventValues();
   const before=progressKey(s);
@@ -284,14 +286,18 @@ function submitCommand(raw){
 function guide(){
   const list=chapters(s.c);
   const [title,art,...paragraphs]=list[chapter];
-  show('Guia de IOT pediátrica',studyNav()+'<div class="book"><div>'+list.map(([name],i)=>button('chapter:'+i,pad(i+1)+'  '+name,i===chapter?'current':'')).join('')+
-   '</div><article><h2>'+title+'</h2><div class="illustration">'+art+'</div>'+paragraphs.map(t=>'<p>'+t+'</p>').join('')+
+  show('Guia de IOT pediátrica',studyNav()+'<div class="book"><div class="contents">'+list.map(([name],i)=>button('chapter:'+i,pad(i+1)+'  '+name,i===chapter?'current':'')).join('')+
+   '</div><article><h2>'+title+'</h2><div class="illustration">'+art+'</div>'+renderLesson(paragraphs)+
    (chapter<list.length-1?button('chapter:'+(chapter+1),'Próximo tópico'+icon('next',16),'order primary'):button('close','Voltar ao simulador','order primary'))+'</article></div>','guide');
 }
 function handle(value){
   const [key,param]=value.split(':');const n=+param;
   const c=s.c;
   if(sync())return;
+  if(key==='giveUp'&&s.stage!=='done')return show('Desistir deste caso?',
+    '<p>O histórico registrará a desistência e manterá seus pontos parciais. A tentativa será encerrada.</p>'+
+    button('confirmGiveUp','Sim, desisto','order giveUp')+button('close','Continuar o caso','order primary'));
+  if(key==='confirmGiveUp'&&dialog.open&&s.stage!=='done'){closeDialog();return runAction('giveUp');}
   if(key==='settings')return preferences();
   if(key==='study'||(key==='archive'&&hard()&&s.stage!=='done'&&s.log.length)){
     if(s.log.length)return show('Encerrar a partida para revisar?', '<p>No modo difícil, o estudo e a revisão detalhada ficam disponíveis fora da partida. Esta tentativa ficará registrada como interrompida.</p>'+button('leave:'+key,'Encerrar e revisar','order primary')+button('close','Retomar','order'));
@@ -347,7 +353,7 @@ function handle(value){
   if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Sem achados registrados.</p>')+'<h3>Evolução</h3><p>'+(message()||'Aguardando conduta.')+'</p>'+chartGoals()+'<small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
   if(key==='history')return s.stage==='done'&&!s.interrupted?report():show('Registro de ações',sessionSummary(roundData())+historyList(),'review');
   if(key==='pause')return show('Simulação pausada','<p>'+c.title+' · '+clock(sec)+'</p>'+button('close','Retomar simulação','order primary')+button('restart','Reiniciar caso','order'));
-  if(key==='sound'){audio??=new AudioContext();audio.resume();beep=!beep;navigation();}
+  if(key==='sound'){beep=!beep;enableMonitor();navigation();}
   if(key==='full'){
     if(!document.fullscreenEnabled)return show('Tela cheia','<p>Use F11 no navegador para alternar a tela cheia.</p>');
     (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>show('Tela cheia','<p>Use F11 no navegador para alternar a tela cheia.</p>'));
@@ -356,6 +362,7 @@ function handle(value){
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const form=e.target;
+  if(form.id==='reasonForm')return sendPlan(form);
   if(studySubmit(form))return;
   if(form.id==='preferences'){
     rules=scoringRules({reward:$('reward')?.value,penalty:$('penalty')?.value,maxErrors:$('maxErrors')?.value});
@@ -385,6 +392,7 @@ dialog.addEventListener('change',e=>{
 dialog.addEventListener('close',()=>{stamp=performance.now();});
 document.addEventListener('visibilitychange',()=>{stamp=performance.now();});
 document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-do="sound"]'))enableMonitor();
   const b=e.target.closest('[data-do]');
   if(b)handle(b.dataset.do);
   else if(e.target===dialog){
@@ -393,6 +401,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  enableMonitor();
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='Enter'&&e.target.matches('path[data-do]'))return handle(e.target.dataset.do);
   if(dialog.open||(e.key!=='Escape'&&e.target.matches('input,select')))return;
@@ -422,7 +431,7 @@ function frame(now){
   phase+=dt;
   const [hr,,rr,,,co2]=visibleVitals;
   heartPhase+=dt*hr/60;breathPhase+=dt*rr/60;
-  if(!paused()&&beep&&phase-lastBeat>=60/hr){
+  if(!paused()&&beep&&audio?.state==='running'&&phase-lastBeat>=60/hr){
     lastBeat=phase;
     const osc=audio.createOscillator(), gain=audio.createGain(),t=audio.currentTime;
     osc.frequency.value=visibleVitals[1]<92?630:860;gain.gain.value=.045;
@@ -442,4 +451,6 @@ function frame(now){
     ctx.stroke();cv.dataset.painted='true';
   });
 }
-start(0);requestAnimationFrame(frame);
+start(Math.floor(Math.random()*cases.length));
+enableMonitor();
+requestAnimationFrame(frame);

@@ -17,7 +17,7 @@ test('Conferência independente de massa e volume em todos os pesos da SRI',()=>
 });
 test('Via, lâmina, balonete, preparo e cálculos não podem ser pulados',()=>{
   const s=createCase(cases[0],{maxErrors:20});
-  for(const key of ['exam','bag','iot','team'])act(s,key);
+  for(const key of ['exam','bag','iot','team'])act(s,key,key==='iot'?{ids:[1]}:null);
   const kit={items:materials.map((_,i)=>i),blade:'mac',cuff:'with',tube:4.5};
   for(const bad of [{blade:'miller'},{cuff:'without'},{tube:5}]){
     act(s,'gear',{...kit,...bad});assert.ok(s.wrong&&!s.flags.gear);

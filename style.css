@@ -333,3 +333,85 @@ details{border-top:1px solid var(--line)}
 .pump strong{font-size:28px;letter-spacing:-1px;color:var(--mint)}
 .pump small{letter-spacing:1.4px}
 @media(max-width:980px){.rxBody{grid-template-columns:1fr;gap:10px}.rack .pick svg{height:54px}}
+
+/* Equipe e raciocínio clínico */
+.giveUp{color:#ffb89e;border:1px solid #e7917155;background:#67352f55;font-weight:bold}
+#time .giveUp{margin:0 4px;padding:8px 11px;font-size:13px;letter-spacing:0}
+.giveUp:hover{background:#893e34}
+.lia{display:flex;align-items:flex-start;gap:12px;line-height:1.5;text-align:left;color:#e8f7ff}
+.portrait{display:grid;place-items:center;flex:none;width:43px;height:43px;font-size:29px;background:linear-gradient(145deg,#33697a,#124043);border:1px solid #6ed9c999;border-radius:50%}
+.speech{position:relative;flex:1;padding:10px 13px;border-radius:4px 14px 14px;background:#163e4b}
+.speech:before{content:'';position:absolute;right:100%;top:11px;border:6px solid transparent;border-right-color:#163e4b}
+.speech b{display:block;color:#78e7d6;font-size:12px;margin-bottom:3px}
+.clinical{display:block;margin-top:9px}
+#feedback button{display:block;max-width:510px;margin:auto;padding:10px;max-height:34vh;overflow:auto}
+#feedback button:not(.warning):has(.lia){background:#091623cf}
+.content .note:has(.lia){background:none;padding:0}
+.warning .speech{color:#ffd9a9;background:#50322b}
+.warning .speech:before{border-right-color:#50322b}
+#reasonForm{margin-top:20px}
+#reasonForm fieldset{border:0;padding:0;min-width:0;margin:0}
+#reasonForm .choice{font-size:14px;line-height:1.45;padding:12px}
+#reasonForm input{flex:none;accent-color:var(--mint)}
+#reasonForm legend,#reasonForm label[for]{font-size:15px;color:#eff9ff;line-height:1.6}
+.reasonReview{background:#152e42;border-radius:10px;margin:9px 0;padding:12px;overflow-wrap:anywhere}
+.reasonReview p{white-space:pre-wrap}
+@media(max-width:760px){
+  #time .giveUp{font-size:12px;padding:7px 9px}
+  #tools{top:106px}
+  #time .giveUp{position:absolute;top:calc(100% + 6px);left:0;margin:0;background:#41282a}
+  .lia{gap:9px}
+  #feedback button{max-height:155px;padding:7px;max-width:100%}
+  .speech{padding:7px 10px}
+  .portrait{font-size:23px;width:35px;height:35px}
+  #actions,#actions.wide,#actions.scopeView{max-height:calc(100% - 260px)}
+}
+/* Guia e conferência */
+dialog.guide{width:min(1050px,96vw)}
+.book{grid-template-columns:224px minmax(0,1fr);gap:32px}
+dialog.guide>section{overflow:visible}
+.book .contents{align-self:start;position:sticky;top:74px;max-height:calc(90dvh - 95px);overflow:auto;scrollbar-width:thin}
+.book .contents button{line-height:1.4;padding:11px;font-size:14px}
+.book article{font-size:16px;line-height:1.65;min-width:0;max-width:720px;overflow-wrap:anywhere}
+.book article p{line-height:1.7;margin:12px 0 18px;color:#d8e6f3}
+.book article h2{font-size:clamp(21px,2.3vw,29px);line-height:1.25}
+.book article h3{font-size:19px;letter-spacing:-.4px;line-height:1.3;margin:28px 0 10px;color:#90eade}
+.book article .illustration{background:linear-gradient(135deg,#092134,#0d2d39);border:1px solid #254658}
+.book figure{margin:20px 0;min-width:0}
+.book figcaption{font-size:12px;color:#b1c7d9;line-height:1.6;margin-top:9px}
+.book figcaption a,.book .plate a{display:inline;margin:0}
+.book .tableWrap{overflow:auto;border:1px solid #375165;border-radius:12px}
+.book table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.55;text-align:left;overflow-wrap:normal}
+.book caption{background:#17344b;text-align:left;font-size:15px;font-weight:bold;padding:12px 14px}
+.book th,.book td{padding:12px;vertical-align:top;border-top:1px solid #31465a}
+.book th{color:#8cecdd}
+.book td{color:#d3e2ef}
+.book tbody tr:nth-child(even){background:#14283b}
+.book .contrast,.book .atlas{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.book .contrast>div,.book .plate,.takeaway{border-radius:12px;background:#152f44;padding:16px}
+.book .contrast>div:first-child{border-top:3px solid #efac7d}
+.book .contrast>div:last-child{border-top:3px solid #60d9c2}
+.book .contrast p,.book .plate p{font-size:14px;margin:7px 0}
+.book .plate img{display:block;width:100%;height:270px;object-fit:contain;border-radius:8px;cursor:zoom-in}
+.book .plate b{display:block;font-size:16px;color:#fff}
+.takeaway{background:#103942;border-left:3px solid var(--mint);font-size:15px;margin:20px 0}
+.takeaway b{display:block;color:#87f3dd;margin-bottom:6px}
+.mathSteps{padding:0;list-style:none;counter-reset:step}
+.mathSteps li{background:#142f45;line-height:1.6;padding:12px 12px 12px 50px;position:relative;border-radius:10px;margin-bottom:7px;font-variant-numeric:tabular-nums;font-size:15px}
+.mathSteps li:before{counter-increment:step;content:counter(step);position:absolute;left:12px;top:14px;background:#20575d;color:#87f3dd;width:25px;text-align:center;border-radius:50%}
+.mathSteps b{display:block;color:#89e9dc;font-size:13px}
+.mathInputs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mathInputs input{margin-top:7px}
+@media(max-width:900px){
+  .book{grid-template-columns:175px minmax(0,1fr);gap:16px}
+  .book .contents button{font-size:13px}
+}
+@media(max-width:760px){
+  .book .contents{position:static}
+  .book article{font-size:15px}
+  .book .contrast,.book .atlas{grid-template-columns:1fr}
+  .book table{font-size:13px;min-width:380px}
+  .book th,.book td{padding:9px}
+  .book .plate{margin:6px 0}
+  .mathInputs{grid-template-columns:1fr}
+}
