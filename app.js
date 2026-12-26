@@ -199,7 +199,7 @@ function report(){
 function runAction(key,data){
   if(sync()||s.stage==='done')return;
   if(['iot','support'].includes(key)&&s.flags.exam&&!s.flags.plan&&!data)return explainPlan(key);
-  if(key==='gear'&&$('tube'))data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value,blade:s.blade,cuff:s.cuff};
+  if(key==='gear'&&!hard()&&$('tube'))data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value,blade:s.blade,cuff:s.cuff};
   if(key==='vent'&&$('vt'))data=ventValues();
   const before=progressKey(s);
   const oldStage=s.stage;
@@ -212,9 +212,20 @@ function runAction(key,data){
     const shown=v=>Number.isFinite(numberInput(v))?decimal(numberInput(v)):'inválido';
     entry.msg+=' Resposta registrada para '+prescriptions[data.drug].name+' — '+shown(data.mg)+' mg e '+shown(data.ml)+' mL'+(key==='asthma'?', '+shown(data.mcg)+' µg inalados':'')+'.';
   }
-  if(key==='gear'&&data)entry.msg+=' Seleção — '+({mac:'Macintosh',miller:'Miller'}[data.blade]||'sem lâmina')+', '+({with:'com cuff',without:'sem cuff'}[data.cuff]||'tubo não selecionado')+', '+decimal(data.tube)+' mm.';
+  if(key==='gear'&&data){
+    const plan=hard()?airwayKit.parse(data.written||{}):data;
+    entry.msg+=' Seleção — '+({mac:'Macintosh',miller:'Miller'}[plan.blade]||'lâmina não reconhecida')+', '+({with:'com cuff',without:'sem cuff'}[plan.cuff]||'tipo de tubo não reconhecido')+', '+decimal(plan.tube)+' mm.';
+    if(hard()&&data.written)entry.msg+=' Pedido digitado — '+data.written.list;
+    else entry.msg+=' Pedido — '+plan.items.map(i=>airwayKit.labels[i]).join(' · ')+'.';
+  }
   if(key==='vent'&&data)entry.msg+=' Parâmetros — VC '+decimal(data.vt)+' mL/kg, FR '+data.rate+', PEEP '+data.peep+', FiO₂ '+data.oxygen+'%.';
   entry.fact=observation(s,entry);
+  if(hard()&&data?.written&&s.wrong&&s.flags.plan&&s.flags.team){
+    const parsed=airwayKit.parse(data.written);
+    entry.fact=parsed.ambiguous?'Liste apenas os itens solicitados, sem negações.':
+      parsed.missing.length?'Pedido incompleto. Itens ausentes ou não reconhecidos na lista de materiais — '+parsed.missing.length+'.':
+      'Pedido não confirmado. Confira os itens adicionais e as especificações.';
+  }
   if(hard()&&s.flags.confirmed&&!s.doses.infusion&&!s.wrong&&['verify','reposition'].includes(key))entry.fact+=' '+orderContext(s.c,'infusion');
   entry.v=readings(s,sec);
   saveRound();
@@ -284,11 +295,21 @@ function submitCommand(raw){
   runAction(key);
 }
 function guide(){
-  const list=chapters(s.c);
+  const list=chapters();
   const [title,art,...paragraphs]=list[chapter];
-  show('Guia de IOT pediátrica',studyNav()+'<div class="book"><div class="contents">'+list.map(([name],i)=>button('chapter:'+i,pad(i+1)+'  '+name,i===chapter?'current':'')).join('')+
-   '</div><article><h2>'+title+'</h2><div class="illustration">'+art+'</div>'+renderLesson(paragraphs)+
-   (chapter<list.length-1?button('chapter:'+(chapter+1),'Próximo tópico'+icon('next',16),'order primary'):button('close','Voltar ao simulador','order primary'))+'</article></div>','guide');
+  const phase=['Fundamentos','Avaliação','Preparação','Preparação','Preparação','Preparação','Sequência rápida','Procedimento','Confirmação','Manutenção','Treinamento','Referências'][chapter];
+  const index=list.map(([name],i)=>button('chapter:'+i,'<span>'+pad(i+1)+'</span>'+name,i===chapter?'current':'')).join('');
+  const prev=chapter?button('chapter:'+(chapter-1),'Anterior','order'):'';
+  const next=chapter<list.length-1?button('chapter:'+(chapter+1),list[chapter+1][0]+icon('next',16),'order primary'):button('close','Voltar ao simulador','order primary');
+  show('Guia de IOT pediátrica',studyNav()+'<div class="book"><div class="contents" role="navigation" aria-label="Capítulos">'+index+'</div>'+
+    '<article><div class="lessonPhase">'+phase+' · '+pad(chapter+1)+' de '+list.length+'</div><h2>'+title+'</h2>'+
+    '<div class="illustration">'+art+'</div>'+renderLesson(paragraphs)+'<div class="lessonNav">'+prev+next+'</div></article></div>','guide');
+  const current=dialog.querySelector('.contents .current');
+  if(current?.parentElement){
+    const box=current.parentElement;
+    box.scrollTop=Math.max(0,current.offsetTop-box.clientHeight/2);
+    box.scrollLeft=Math.max(0,current.offsetLeft-box.clientWidth/2);
+  }
 }
 function handle(value){
   const [key,param]=value.split(':');const n=+param;
@@ -311,7 +332,7 @@ function handle(value){
   if(key==='page'){archivePage=n;return archive();}
   if(key==='round')return roundDetails(n);
   if(hard()&&['tab','hint','drug'].includes(key))return;
-  if(hard()&&s.log.length&&s.stage!=='done'&&['guide','chapter','quiz','flowchart','practice'].includes(key))return;
+  if(hard()&&s.log.length&&s.stage!=='done'&&['guide','chapter','quiz','flowchart','practice','practiceInduction','practicePump'].includes(key))return;
   if(studyAction(key,param))return;
   if(key==='drug'){
     if(phases[param]&&(!s.flags.gear||s.c.care)){
@@ -373,6 +394,10 @@ document.addEventListener('submit',e=>{
   }
   if(dialog.open||sync()||s.stage==='done')return;
   if(form.id==='commandForm')return submitCommand($('command').value);
+  if(form.id==='kitForm'&&hard()&&!s.flags.gear){
+    s.kitDraft=readKit(form);
+    return runAction('gear',{written:s.kitDraft});
+  }
   if(form.id==='rxForm'){
     const role=form.dataset.key;
     const data={drug:role};
@@ -404,11 +429,15 @@ document.addEventListener('keydown',e=>{
   enableMonitor();
   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.key==='Enter'&&e.target.matches('path[data-do]'))return handle(e.target.dataset.do);
-  if(dialog.open||(e.key!=='Escape'&&e.target.matches('input,select')))return;
+  if(dialog.open||(e.key!=='Escape'&&e.target.matches('input,select,textarea')))return;
   if(e.key==='Escape')handle('close');
   if(/^[1-7]$/.test(e.key))handle('tab:'+e.key);
 });
+function readKit(form){
+  return Object.fromEntries(['blade','cuff','tube','list'].map(k=>[k,form.elements[k].value]));
+}
 $('actions').addEventListener('input',e=>{
+  if(e.target.form?.id==='kitForm'){s.kitDraft=readKit(e.target.form);return;}
   if(e.target.type==='range')refreshVent();
   if(e.target.type==='radio'&&['blade','cuff'].includes(e.target.name))s[e.target.name]=e.target.value;
   if(e.target.type==='checkbox')s.gear=[...document.querySelectorAll('.item input:checked')].map(el=>+el.value);

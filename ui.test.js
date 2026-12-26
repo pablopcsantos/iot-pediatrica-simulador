@@ -53,7 +53,7 @@ function controller(saved={},random=0){
 test('Interface oferece as ações até a revisão, inclusive após reoxigenação',()=>{
   const {click,nodes,checked,context,submit,justify}=controller();
   click('tab:2','act:bag','tab:1','act:exam','act:iot');justify('iot');click('tab:3','act:team','tab:4');
-  for(const [,value] of nodes.actions.innerHTML.matchAll(/type="checkbox" value="(\d+)"/g))checked.push({value});
+  for(const [,value] of nodes.actions.innerHTML.matchAll(/type="checkbox" value="(\d+)"/g))if(+value<8)checked.push({value});
   nodes.tube={value:'4.5'};
   vm.runInContext("s.blade='mac';s.cuff='with'",context);
   click('act:gear','tab:5','drug:induction');
@@ -76,7 +76,7 @@ test('Interface oferece as ações até a revisão, inclusive após reoxigenaç�
 });
 test('Guia, troca de caso e observação sem IOT',()=>{
   const {click,nodes,justify}=controller();
-  click('guide','chapter:4');
+  click('guide','chapter:7');
   assert.match(nodes.modal.innerHTML,/Prega vocal/);
   click('close','cases','pick:5','tab:1','act:exam','act:support');justify('support');click('tab:5','act:watch','tab:1','act:finish');
   assert.match(nodes.modal.innerHTML,/100 \/ 100/);
@@ -112,11 +112,11 @@ test('Modo difícil até o final, sem atalhos, alternativas, dicas ou vazamento 
   cmd('Ventilar com bolsa e máscara');cmd('ABCDE');
   assert.doesNotMatch(nodes.actions.innerHTML,/Indicar IOT|Continuar em|Manter suporte/);
   cmd('indicar IOT');justify('iot');cmd('pedir ajuda');cmd('materiais');
-  assert.match(nodes.actions.innerHTML,/Macintosh/);
-  assert.match(nodes.actions.innerHTML,/Miller/);
-  for(let i=0;i<8;i++)checked.push({value:i});
-  nodes.tube={value:'4.5'};vm.runInContext("s.blade='mac';s.cuff='with'",context);
-  click('act:gear','chart');
+  assert.doesNotMatch(nodes.actions.innerHTML,/Macintosh|Miller|checkbox|type="radio"|<select|Capnógrafo/);
+  assert.match(nodes.actions.innerHTML,/kitForm/);
+  submit('kitForm',{elements:{blade:{value:'Macintosh'},cuff:{value:'com cuff'},tube:{value:'4,5'},list:{value:'BVM, O2 com reservatório, aspirador e sondas, videolaringoscópio, tubos de reserva e guia, capnografia, monitor e estetoscópio, máscara laríngea, Guedel, seringa, manômetro, fixador, acesso venoso, medicações, ventilador'}}});
+  assert.equal(vm.runInContext('s.flags.gear',context),true);
+  click('chart');
   assert.match(nodes.modal.innerHTML,/perfil dissociativo/);
   assert.doesNotMatch(nodes.modal.innerHTML,/Cetamina|Propofol|Rocurônio/);
   click('close');
@@ -300,11 +300,11 @@ test('Difícil exige texto livre para não intubar e protege a revisão do HTML 
   assert.doesNotMatch(reload.nodes.modal.innerHTML,/<img src=x>/);
 });
 
-test('Guia tem nove aulas, quatro tabelas com fontes e três imagens locais com créditos',()=>{
+test('Guia tem doze capítulos, nove tabelas com fontes e três imagens locais com créditos',()=>{
   const {nodes,click}=controller();
   click('guide');
   let figures=0,tables=0;
-  for(let i=0;i<9;i++){
+  for(let i=0;i<12;i++){
     click('chapter:'+i);
     const html=nodes.modal.innerHTML;
     for(const [block] of html.matchAll(/<figure[^>]*>[\s\S]*?<\/figure>/g)){
@@ -314,9 +314,10 @@ test('Guia tem nove aulas, quatro tabelas com fontes e três imagens locais com 
       assert.ok(fs.statSync(path.join(__dirname,src)).size>5000);
       figures++;
     }
-    if(i===7)assert.match(html,/0,32 mL/);
+    if(i===6)assert.match(html,/Cálculo de doses[\s\S]*0,32 mL/);
+    assert.doesNotMatch(html,/No jogo|Neste caso|este exercício usa|roteiros|Lucas|Marina/);
   }
-  assert.equal(figures,3);assert.equal(tables,4);
+  assert.equal(figures,3);assert.equal(tables,9);
 });
 test('25 combinações de peso e ordem, com detecção de erros de 10 e 1000 vezes',()=>{
   const {context,nodes,submit}=controller();
@@ -342,4 +343,46 @@ test('O áudio suspenso é retomado por interação e respeita o botão de silê
   assert.equal(vm.runInContext("beep",context),false);
   click('sound');
   assert.equal(vm.runInContext("beep",context),true);
+});
+
+test('Fácil mistura o kit, rejeita marcar tudo e permite corrigir sem mudar ordem',()=>{
+  const {click,nodes,checked,context,justify}=controller();
+  click('tab:2','act:bag','tab:1','act:exam','act:iot');justify('iot');
+  click('tab:3','act:team','tab:4');
+  const order=()=>[...nodes.actions.innerHTML.matchAll(/type="checkbox" value="(\d+)"/g)].map(m=>Number(m[1]));
+  const first=order();
+  assert.equal(new Set(first).size,13);
+  for(const value of first)checked.push({value});
+  nodes.tube={value:'4.5'};
+  vm.runInContext("s.blade='mac';s.cuff='with'",context);
+  click('act:gear');assert.deepEqual(order(),first);
+  assert.match(nodes.actions.innerHTML,/outros procedimentos/);
+  assert.ok(!vm.runInContext('s.flags.gear',context));
+  checked.length=0;for(let value=0;value<8;value++)checked.push({value});
+  click('act:gear');assert.ok(vm.runInContext('s.flags.gear',context));
+});
+test('Difícil mantém rascunho protegido e oculta a solução até a revisão',()=>{
+  const {nodes,context,submit,justify,click}=controller({'iot-settings':'{"mode":"hard","limit":0}'});
+  nodes.command={value:''};
+  for(const action of ['ambu','ABCDE','indicar IOT'])context.submitCommand(action);
+  justify('iot');
+  context.submitCommand('ajuda');context.submitCommand('kit');
+  submit('kitForm',{elements:{blade:{value:'curva'},cuff:{value:'balonete'},tube:{value:'4,5'},list:{value:'O₂ </textarea><img src=x>'}}});
+  assert.match(nodes.actions.innerHTML,/ausentes ou não reconhecidos/);
+  assert.doesNotMatch(nodes.actions.innerHTML,/seringa|laringoscópio|<img src=x>/i);
+  assert.match(nodes.actions.innerHTML,/&lt;img src=x&gt;/);
+  click('giveUp','confirmGiveUp');
+  assert.match(nodes.modal.innerHTML,/laringoscópio/i);
+  assert.doesNotMatch(nodes.modal.innerHTML,/<img src=x>/);
+});
+test('O guia é independente da partida e as referências do fluxograma abrem as aulas',()=>{
+  const {context,click,nodes}=controller();
+  const data=()=>vm.runInContext('JSON.stringify(chapters())',context);
+  const a=data();
+  for(let i=1;i<8;i++){context.start(i);assert.equal(data(),a);}
+  click('guide','flowchart');
+  for(const i of [0,1,2,3,4,5,6,7,8,9,10,11])assert.ok(nodes.modal.innerHTML.includes('data-do="chapter:'+i+'"'));
+  click('chapter:6');
+  assert.match(nodes.modal.innerHTML,/1º Indutor[\s\S]*2º Bloqueador/);
+  click('practice','chapter:6');assert.match(nodes.modal.innerHTML,/Etomidato/);
 });

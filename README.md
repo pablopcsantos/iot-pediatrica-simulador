@@ -28,7 +28,8 @@ No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alte
 <summary>Vocabulário do modo difícil para instrutores</summary>
 
 - Avaliação e suporte incluem “ABCDE”, “ventilar com bolsa e máscara”, “oferecer O₂”, “indicar IOT”, “manter suporte sem IOT” e “chamar ajuda”.
-- “Materiais” abre a bandeja. Use o nome do fármaco, por exemplo, “preparar cetamina”, “preparar propofol” ou “preparar rocurônio”. Consulte os objetivos da equipe no prontuário. A conferência não administra o conteúdo. Use “pré-oxigenar”, “induzir” e “bloquear” nas etapas apropriadas.
+- “Materiais” abre o pedido escrito. Preencha a lâmina, o tipo de tubo, o diâmetro interno em mm e a relação de equipamentos. Um exemplo de lista para os instrutores é “BVM, O2 com reservatório, aspirador e sondas, videolaringoscópio, tubos de reserva e guia, capnografia, monitor e estetoscópio, máscara laríngea, Guedel, seringa, manômetro, fixador, acesso venoso, medicações, ventilador”. O pedido e as especificações reconhecidas ficam no histórico local. O reconhecimento procura termos e sinônimos, pode rejeitar expressões válidas e não identifica todo item estranho ao kit.
+- Use o nome do fármaco, por exemplo, “preparar cetamina”, “preparar propofol” ou “preparar rocurônio”. Consulte os objetivos da equipe no prontuário. A conferência não administra o conteúdo. Use “pré-oxigenar”, “induzir” e “bloquear” nas etapas apropriadas.
 - “Laringoscopia” abre a vista. Se a visão permitir, toque na valécula com Macintosh ou na epiglote com Miller, digite “elevar lâmina”, depois “passar o tubo” e selecione a abertura. “Interromper” encerra a tentativa. “Reoxigenar” inicia o resgate.
 - Outros termos incluem “capnografia e ausculta”, “corrigir profundidade”, “ventilador”, “DOPES” e “reavaliar”.
 - Depois de confirmar o tubo, use “programar bomba com fentanil” ou “programar bomba com midazolam” conforme a meta. “Conferir bomba” mostra o canal. “Iniciar bomba” confirma o início da infusão.
@@ -39,7 +40,7 @@ No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alte
 
 Nos cinco casos de IOT, o estudante é responsável pelas seguintes decisões.
 
-1. Identifique lâmina, tipo e calibre do tubo. Todos os roteiros usam balonete. No caso de 2 anos, é possível escolher a Miller reta ou a Macintosh curva. Nos demais, treina-se a curva.
+1. Confira os oito conjuntos de materiais. No fácil, cinco itens de outros procedimentos aparecem em ordem aleatória junto aos conjuntos necessários. Marcar todos bloqueia o avanço. No difícil, digite o pedido sem alternativas. Identifique lâmina, tipo e calibre do tubo. Todos os roteiros usam balonete. No caso de 2 anos, é possível escolher a Miller reta ou a Macintosh curva. Nos demais, treina-se a curva.
 2. Em **Medicações**, selecione o agente de indução e o bloqueador segundo as metas do caso. Leia o conteúdo total de cada rótulo, escolha a unidade e calcule a concentração, a dose por kg, a massa total e o volume. Conferir um preparo não o administra.
 3. Após confirmar a posição do tubo, abra **Medicações → Bomba pós-IOT**. Selecione o fármaco e confira a seringa pronta, o modo do canal, a concentração final, a dose por kg por hora, a massa por hora e a vazão em mL/h. A bomba programada permanece em espera até a confirmação. A equipe assegura o componente complementar da sedoanalgesia.
 
@@ -47,7 +48,7 @@ Digite apenas números, com vírgula ou ponto decimal. Arredonde os resultados f
 
 ### Guia, quiz e treino de doses
 
-Abra **Guia de IOT** e escolha uma das quatro seções. A aula **Quando indicar IOT?** compara trajetórias após uma crise convulsiva. A aula **Cálculo de doses** inclui leitura de rótulos, conversão de unidades, massa, volume, vazão, prova real e exemplos de erro decimal. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. O quiz tem 60 questões, com 15 em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
+Abra **Guia de IOT** e escolha uma das quatro seções. O guia é independente do paciente sorteado. Seus 12 capítulos partem da anatomia e da indicação, passam pelo planejamento, kit, tubo, lâmina e fármacos e chegam à laringoscopia, confirmação, cuidados pós-IOT, prática supervisionada e fontes. O cálculo de doses fica em **Induzir e bloquear** e o de vazões em **Cuidados pós-IOT**. Há exemplos de leitura de rótulos, conversão de unidades, limites, prova real e erros decimais. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. O quiz tem 60 questões, com 15 em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
 
 O **Treino de doses** permite praticar a conferência de cetamina, propofol e rocurônio ou taxas horárias de fentanil e midazolam. O treino livre pede concentração, massa e volume ou vazão, mostra a primeira etapa incorreta, usa ordens prontas e pode ser feito separadamente das partidas. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
 
@@ -80,6 +81,7 @@ O guia adota as recomendações da SBA para via aérea difícil pediátrica como
 - **pharmacy.js** define os rótulos simulados, as faixas e os critérios para o preparo IV e a bomba.
 - **training.js** contém os cálculos de suporte sem IOT, os relógios e as variações do monitor.
 - **commands.js** interpreta ordens e separa achados clínicos das dicas.
+- **kit.js** compartilha a lista de materiais com o guia, embaralha alternativas e interpreta o pedido escrito.
 - **airway.js** e **tray.js** desenham os marcos anatômicos, os instrumentos e os frascos.
 - **engine.js** resolve decisões, pré-condições, intercorrências e respostas do monitor.
 - **app.js** controla a sala, a interface dos equipamentos, as curvas, o som e a revisão.
@@ -105,7 +107,7 @@ Use Node 20 ou superior para executar os testes com `node --test`. Não há depe
 - [Resuscitation Council UK, 2025 — suporte de vida pediátrico](https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/paediatric-basic-life-support-guidelines)
 - [Royal Children’s Hospital — manejo emergencial da via aérea](https://www.rch.org.au/clinicalguide/guideline_index/Emergency_airway_management/)
 - [AHA/AAP — suporte avançado de vida pediátrico](https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/pediatric-advanced-life-support)
-- [ANZCOR — calibre do tubo, diretriz 12.2](https://www.nzrc.org.nz/assets/Uploads/Paediatric-Advanced-Life-Support-All-Guidelines-.pdf)
+- [ANZCOR — calibre do tubo, diretriz 12.2](https://www.anzcor.org/home/paediatric-advanced-life-support/guideline-12-2-paediatric-advanced-life-support-pals)
 - [StatPearls — técnica com lâmina curva](https://www.ncbi.nlm.nih.gov/sites/books/NBK560730/)
 
 - [Royal Children’s Hospital — técnica e lâminas](https://www.rch.org.au/trauma-service/manual/airway-management/)

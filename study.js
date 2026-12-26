@@ -6,26 +6,30 @@ function studyNav(active='guide'){
 function diagram(){
   const node=(title,text,n)=>button('chapter:'+n,'<b>'+title+'</b><span>'+text+'</span>','step');
   const down='<div class="down" aria-hidden="true">↓</div>';
-  const onward='<div class="down"><small>Se sim, continuar</small> ↓</div>';
   const fork=(yes,no)=>'<div class="fork"><div><strong>Sim ↓</strong>'+yes+'</div><div><strong>Não ↓</strong>'+no+'</div></div>';
   const question=q=>'<div class="decision">'+q+'</div>';
   show('Sequência rápida de intubação',studyNav('flowchart')+
-    '<p>Criança com pulso · Toque em cada etapa para abrir o capítulo correspondente. Fluxo educacional dos roteiros, com recomendações da SBA para via aérea difícil.</p>'+
-    '<div class="diagram">'+node('1 · Avaliar e sustentar','Acione ajuda. Avalie ABCDE. Se necessário, ventile com bolsa e máscara com O₂ durante os preparativos.',0)+down+
-    question('Há preditores de via aérea difícil?')+
-    fork(node('Plano especializado','Ajuda experiente, oxigenação e estratégia que preserve ventilação espontânea quando viável. Reavaliar indicação e técnica antes de prosseguir.',1),node('Avaliar indicação','Verificar proteção, oxigenação e ventilação.',0))+
-    down+question('A equipe considera a SRI indicada e apropriada?')+
-    fork(node('Prosseguir para 2','Planejar com a equipe.',1),node('Manter suporte','Tratar a causa, monitorar e retornar à avaliação se houver piora.',0))+
-    onward+node('2 · Preparar e pré-oxigenar','Distribuir funções. Otimizar posição, ventilação e perfusão. Conferir acesso, monitor, aspiração, tubo, capnografia e resgate.',1)+down+
-    node('3 · Conferir doses e induzir','Checar peso, contraindicações, concentrações e cálculos em dupla. Planejar manutenção. Confirmar indução adequada antes do bloqueio.',3)+down+
-    node('4 · Laringoscopia','Confirmar condições para instrumentação. Acompanhar oxigenação e frequência cardíaca.',4)+down+
+    '<p>Emergência pediátrica com pulso, após o período neonatal. Abra cada etapa para estudar o que fazer e quando mudar o plano.</p>'+
+    '<div class="diagram">'+node('Fundamentos','Via aérea, oxigenação, ventilação e proteção.',0)+down+
+    node('Avaliar e sustentar','Acione ajuda. Avalie pelo ABCDE e ventile se necessário enquanto prepara o atendimento.',1)+down+
+    question('Há indicação de IOT agora?')+
+    fork(node('Planejar a abordagem','Avalie riscos anatômicos e fisiológicos com a equipe.',2),node('Manter suporte e reavaliar','Trate a causa. Retorne à avaliação diante de piora.',1))+
+    '<p>Se houver indicação, prossiga com a equipe.</p>'+
+    question('A SRI convencional é apropriada?')+
+    fork(node('Preparar em paralelo','Posicione, pré-oxigene, otimize a circulação e distribua funções.',2),node('Estratégia especializada','Acione a equipe de via aérea difícil. Avalie preservar a ventilação espontânea. Não prossiga automaticamente para SRI.',2))+
+    '<p>Somente se a SRI foi escolhida</p>'+
+    node('Conferência do kit','Teste a ventilação, a aspiração, o equipamento e o resgate.',3)+down+
+    node('Tubo','Confira tipo, diâmetro interno, profundidade e reservas.',4)+down+
+    node('Lâmina','Escolha formato e tamanho. Teste luz e imagem.',5)+down+
+    node('Induzir e bloquear','Calcule e confira as doses. Prepare manutenção. Primeiro o indutor, depois o bloqueador com hipnose assegurada.',6)+down+
+    node('Laringoscopia','Identifique a epiglote e a glote. Monitore oxigenação e frequência cardíaca.',7)+down+
     question('Glote visível e oxigenação mantida?')+
-    fork(node('Passar o tubo sob visão','Seguir para a confirmação.',4),node('Interromper e reoxigenar','Chamar ajuda, corrigir causas, rever operador e técnica. Se não oxigenar, acionar o protocolo de resgate. Só retomar em 2 após recuperação.',1))+
-    onward+question('Posição traqueal confirmada com curva sustentada de CO₂ e avaliação clínica?')+
-    fork(node('5 · Conferir profundidade','Verificar simetria, marca do tubo e cuff. Corrigir e reconfirmar se necessário.',5),node('Reavaliar imediatamente','Verificar perfusão, equipamento e tubo. Persistindo dúvida, retirar e reoxigenar. Retomar em 2 ou acionar resgate.',5))+
-    onward+node('6 · Fixar e manter suporte','Garantir sedoanalgesia. Conferir a bomba, ajustar ventilação, monitorar e reavaliar após cada movimentação.',6)+
-    '</div><p>Não aguarde o cronômetro se houver deterioração. A via aérea difícil prevista e a impossibilidade de oxigenar exigem estratégias específicas com equipe experiente.</p>'+
-    button('chapter:8','Fontes e limites','order'),'guide');
+    fork(node('Passar o tubo sob visão','Estabilizar, iniciar ventilação e confirmar.',7),node('Interromper e reoxigenar','Chamar ajuda, recuperar oxigenação e mudar a estratégia. Se não oxigenar, acionar resgate especializado imediatamente.',7))+
+    '<p>Após a passagem do tubo</p>'+
+    question('Curva de CO₂ sustentada e avaliação compatível com posição traqueal?')+
+    fork(node('Conferir profundidade e fixar','Verifique simetria, marca do tubo e cuff. Reconfirme após fixação.',8),node('Reavaliar imediatamente','Verifique perfusão, equipamento e tubo. Se a dúvida persistir, retire e reoxigene.',8))+
+    '<p>Após confirmar a posição</p>'+node('Cuidados pós-IOT','Assegure sedoanalgesia e ventilação. Reavalie, documente e organize a transferência.',9)+
+    '</div>'+button('chapter:10','Prática supervisionada','order')+button('chapter:11','Fontes e limites','order'),'guide');
 }
 const quizGroups=['Teoria · Múltipla escolha','Teoria · Discursivas','Casos · Múltipla escolha','Casos · Discursivas','Todas as questões'];
 const groupOf=q=>(q.topic==='Teoria'?0:2)+(q.choices?0:1);
@@ -169,7 +173,7 @@ function practice(response=null){
     '</div><button class="order primary" type="submit">Conferir cálculo</button></form>'+
     (response?calculationFeedback(p,kg,response)+button('another','Outro peso','order'):'<details><summary>Preciso de uma pista</summary>Rótulo ÷ volume total → concentração. Peso × ordem por kg → massa. Massa ÷ concentração → volume ou vazão.</details>')+
     '<small>Uma taxa por hora não corresponde a um bolus. Confira a fonte e o protocolo da instituição.</small>'+
-    button('chapter:7','Revisar cálculo de doses','order')+button('chapter:8','Fontes e limites','order'),'review');
+    button('chapter:'+(p.pump?9:6),'Revisar cálculo de doses','order')+button('chapter:11','Fontes e limites','order'),'review');
 }
 function studyAction(key,param){
   switch(key){
@@ -181,6 +185,8 @@ function studyAction(key,param){
     case 'quizHistory':quizHistory();break;
     case 'reviewQuiz':quizResult(quizList[+param]);break;
     case 'retryQuiz':beginQuiz(reviewedQuiz.g,reviewedQuiz.rows.filter(r=>r.credit<1).map(r=>r.id));break;
+    case 'practiceInduction':practiceIndex=0;practice();break;
+    case 'practicePump':practiceIndex=2;practice();break;
     case 'practice':practice();break;
     case 'another':weightIndex=(weightIndex+1)%weights.length;practice();break;
     default:return false;

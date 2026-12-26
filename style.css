@@ -415,3 +415,35 @@ dialog.guide>section{overflow:visible}
   .book .plate{margin:6px 0}
   .mathInputs{grid-template-columns:1fr}
 }
+
+/* Percurso de estudo e pedido escrito */
+.kitFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.kitFields input{margin-top:6px}
+#kitForm textarea{line-height:1.55}
+.tray .item:has(:checked){color:#85eada}
+.tray .item input{accent-color:var(--mint)}
+.book .contents button{display:flex;justify-content:start;align-items:baseline;gap:9px;padding:9px 8px}
+.book .contents button span,.lessonPhase{color:#75daca;font-size:12px;font-weight:bold;font-variant-numeric:tabular-nums}
+.lessonPhase{margin:0 0 6px}
+.lessonNav{display:flex;gap:12px;align-items:stretch;margin-top:24px}
+.lessonNav .order:first-child:not(.primary){width:auto}
+.book .reading{border-top:1px solid var(--line);margin:20px 0 0;padding:15px 0;font-size:13px;line-height:1.5}
+.reading b{color:#ccdae7}
+.book .reading a{display:block;margin:7px 0}
+.tubePair{display:flex;justify-content:space-evenly;gap:12px;text-align:center;color:var(--mint);font-size:14px}
+.tubePair svg{width:100%;max-width:200px;display:block}
+.sequence ol{list-style:none;padding:0;counter-reset:seq}
+.sequence li{position:relative;padding:0 0 18px 48px;color:#d8e6f3;counter-increment:seq}
+.sequence li b{display:block;color:#f2fcff;margin-bottom:3px}
+.sequence li:before{content:counter(seq);position:absolute;left:0;top:0;width:32px;height:32px;line-height:32px;text-align:center;background:#16464c;border-radius:50%;font-size:14px;color:#a4fff2;font-weight:bold}
+.sequence li:not(:last-child):after{content:'';position:absolute;left:15px;top:36px;bottom:4px;border-left:1px solid #42717b}
+.book details.recall{margin-top:18px;border-radius:12px;background:#192e44;border:1px solid #325068;padding:0 14px}
+.recall summary{color:#c1e7ff}
+.book .illustration .larynx{max-height:310px;width:100%}
+@media(max-width:760px){
+  .kitFields{grid-template-columns:1fr}
+  .book .contents{display:flex;gap:4px;position:relative;top:auto}
+  .book .contents button{flex-shrink:0}
+  .sequence li{padding-left:40px}
+  .lessonNav{flex-wrap:wrap}
+}

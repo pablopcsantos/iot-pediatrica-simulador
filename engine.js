@@ -2,12 +2,8 @@
 const doseEngine=typeof module!=='undefined'?require('./training'):{calculation,checkDose,prescriptions};
 const scoring=typeof module!=='undefined'?require('./scoring'):{scoringRules,progressKey,grade};
 const pharmacy=typeof module!=='undefined'?require('./pharmacy'):{validateOrder,describeOrder,agents};
-const materials = [
-  'Bolsa, máscara, O₂ e reservatório', 'Aspirador testado e sondas',
-  'Videolaringoscópio e lâmina selecionada', 'Tubos, guia e reservas ±0,5 mm',
-  'Capnógrafo e monitor multiparamétrico', 'Supraglótico e cânulas de resgate',
-  'Seringa, manômetro e fixação', 'Acesso, fármacos e ventilador testado'
-];
+const kit=typeof module!=='undefined'?require('./kit'):airwayKit;
+const materials=kit.names;
 const plans = {
   asthma:'Salbutamol inalatório e corticoide conforme protocolo',
   croup:'Manter conforto com o familiar e oferecer corticoide oral',
@@ -138,11 +134,18 @@ function act(s, action, data, time=0) {
   if(action==='gear'){
     if(c.care||!f.plan||!f.team) return error('Confirme a indicação de IOT e distribua funções antes do pedido deste roteiro.');
     if(f.gear) return record('Materiais conferidos.');
+    if(s.mode==='hard'){
+      if(!data?.written)return error('Descreva os materiais por escrito.');
+      data=kit.parse(data.written);
+      if(data.ambiguous)return error('Liste somente o que deseja incluir, sem negações.');
+    }
     if(!Array.isArray(data?.items))return error('Pedido incompleto.');
     s.gear=[...data.items]; s.tube=data.tube; s.blade=data.blade; s.cuff=data.cuff;
     if((s.blade!=='mac'&&!(c.age<=2&&s.blade==='miller'))||s.cuff!=='with')
       return error('Este exercício usa tubo com balonete e '+(c.age<=2?'lâmina reta ou curva.':'lâmina curva.'),3);
-    const missing=materials.filter((_,i)=>!s.gear.includes(i));
+    const extras=s.gear.filter(i=>!Number.isInteger(i)||i<0||i>=materials.length);
+    if(extras.length)return error('Retire os itens de outros procedimentos. '+extras.map(i=>kit.labels[i]||'Item desconhecido').join(', ')+'.',3);
+    const missing=s.mode==='hard'?data.missing:materials.filter((_,i)=>!s.gear.includes(i));
     if(missing.length) return error('Enfermagem aguarda o pedido completo. Falta incluir '+missing.join(', ').toLowerCase()+'.',3);
     if(s.tube!==tubeSize(c)) return error('Revise a estimativa inicial para tubo com cuff. Para este exercício, use '+(c.age===2?'3,5 mm aos 2 anos.':'idade ÷ 4 + 3,5 mm.'),3);
     return advance('gear','Enfermagem confirmou equipamentos testados, tubo e reservas. Acesso pérvio e sedoanalgesia de manutenção preparada.');

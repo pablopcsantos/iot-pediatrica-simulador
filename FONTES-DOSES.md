@@ -10,6 +10,12 @@ A tabela reúne doses para manejo da via aérea. O documento não define um esqu
 
 **Ponto para revisão docente.** A unidade do fentanil IV/IM impressa na tabela 7 requer esclarecimento. O simulador exclui essa linha e não oferece bolus de fentanil. O exercício de infusão pós-IOT usa outra referência e uma unidade por hora.
 
+## Guia e critérios de correção
+
+O capítulo **Induzir e bloquear** é independente dos roteiros. Para comparar os agentes de indução e bloqueio em um mesmo contexto de emergência, as tabelas usam a [página 7 do Nationwide Children’s Hospital](https://www.nationwidechildrens.org/-/media/nch/for-medical-professionals/clinical-pathways/rsi-pias_pathway.ashx#page=7). A tabela da SBA continua sendo a referência dos critérios IV do jogo. O guia explicita diferenças entre as fontes e a [bula de rocurônio consultada](https://www.dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=a18fce42-0f3d-4354-845e-57c37ac3a147&type=display). Na sepse pediátrica, a [Surviving Sepsis Campaign de 2026](https://sccm.org/clinical-resources/guidelines/guidelines/surviving-sepsis-campaign-international-guidelines-for-the-management-of-sepsis-and-septic-shock-in) sugere evitar etomidato, recomendação condicional com baixa certeza de evidência.
+
+Os cálculos de infusão ficam em **Cuidados pós-IOT**. O conteúdo mais amplo do guia não altera os fármacos aceitos nas partidas. A equipe docente deve confrontar doses, indicação, limites, bula brasileira e protocolo local antes de qualquer adoção curricular.
+
 ## Preparo da sequência rápida
 
 | Agente | Referência IV da SBA | Critério do exercício | Rótulo simulado |

@@ -27,11 +27,21 @@ function vial(key){
 }
 function gearPanel(){
   const locked=s.flags.gear?'disabled':'';
+  if(hard()){
+    const draft=s.kitDraft||{};
+    const field=(key,label,size=40)=>'<label>'+label+'<input type="text" name="'+key+'" maxlength="'+size+'" autocomplete="off" value="'+safe(draft[key])+'" required '+locked+'></label>';
+    return '<form id="kitForm"><h3>Conferência do kit</h3>'+
+      '<div class="kitFields">'+field('blade','Lâmina')+field('cuff','Tipo de tubo')+field('tube','Diâmetro interno (mm)',8)+'</div>'+
+      '<label>Materiais e equipamentos<textarea name="list" rows="6" required maxlength="1400" autocomplete="off" '+locked+'>'+safe(draft.list)+'</textarea></label>'+
+      '<small>Escreva os itens separados por vírgula ou por linha. Inclua só o que você solicita. O reconhecimento é local e aceita abreviações comuns.</small>'+
+      (locked?'<p>Conferência concluída.</p>':'<button class="order primary" type="submit">Conferir pedido</button>')+'</form>';
+  }
+  s.kitOrder??=airwayKit.shuffled();
   const pick=(group,k,title,subtitle)=>`<label class="pick"><input type="radio" name="${group}" value="${k}" ${s[group]===k?'checked':''} ${locked}>${instrument(k)}<strong>${title}</strong><small>${subtitle}</small></label>`;
   return `<div class="tray"><div><h3>Lâmina</h3><div class="pair">${pick('blade','mac','Macintosh','Curva')}${pick('blade','miller','Miller','Reta')}</div>
     <h3>Tubo orotraqueal</h3><div class="pair">${pick('cuff','with','Com cuff','Balão piloto')}${pick('cuff','without','Sem cuff','Sem balonete')}</div>
     <label class="row">Diâmetro interno<select id="tube" ${locked}><option value="0">Calibre</option>${[3,3.5,4,4.5,5,5.5,6,6.5].map(t=>'<option value="'+t+'" '+(s.tube===t?'selected':'')+'>'+decimal(t.toFixed(1))+' mm</option>').join('')}</select></label></div>
-    <div><h3>Conferência do kit</h3>${materials.map((m,i)=>`<label class="item"><input type="checkbox" value="${i}" ${s.gear.includes(i)?'checked':''} ${locked}>${m}</label>`).join('')}
+    <div><h3>Conferência do kit</h3><small>Selecione o necessário para a IOT e deixe de fora os itens de outros procedimentos.</small>${s.kitOrder.map(i=>`<label class="item"><input type="checkbox" value="${i}" ${s.gear.includes(i)?'checked':''} ${locked}>${airwayKit.labels[i]}</label>`).join('')}
     ${locked?'<p>Pedido conferido pela equipe.</p>':order('gear','Enviar pedido',true)}</div></div>`;
 }
 function dosePanel(key){
