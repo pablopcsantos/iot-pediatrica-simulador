@@ -2,6 +2,8 @@
 
 Simulador educacional em português de decisões na sequência rápida de intubação pediátrica. Protótipo em primeira pessoa para discussão com instrutor. **Não usar na assistência a pacientes.** O conteúdo ainda não foi validado por especialistas.
 
+[Roadmap](ROADMAP.md) · [Sugestões de evolução](SUGESTOES.md) · [Fontes e comparação das doses](FONTES-DOSES.md)
+
 ## Executar no PC
 
 1. No GitHub, escolha **Code → Download ZIP** e extraia a pasta inteira.
@@ -30,7 +32,21 @@ No **Difícil**, digite uma conduta de cada vez e pressione Enter. Não há alte
 
 Identifique lâmina, tubo e calibre na bandeja. Estes roteiros usam a lâmina curva Macintosh e o tubo com balonete. No preparo, leia os frascos de cetamina e rocurônio e informe a massa total em mg e o volume em mL segundo a ordem simulada. Use vírgula ou ponto decimal, sem escrever unidades. A checagem só avança com ambos os preparos corretos. O caso de crupe inclui prednisolona e o de asma também exige a dose total inalada em µg em uma etapa de salbutamol. As contas são revisadas ao final.
 
-O melhor resultado por caso fica no armazenamento do navegador quando permitido. Ao abrir arquivos locais, a persistência pode variar com o navegador e o caminho do arquivo. Não são coletados dados pessoais. Som, curvas, ilustrações e cenário funcionam offline. Os links de referência precisam de internet.
+### Guia, quiz e treino de doses
+
+Abra **Guia de IOT** e escolha uma das quatro seções. O fluxograma apresenta os ramos de suporte, resgate e confirmação. Cada etapa abre uma aula. No quiz, há cinco questões em cada combinação de teoria ou caso clínico com múltipla escolha ou resposta discursiva. As objetivas são corrigidas automaticamente. Nas discursivas, compare a resposta com o modelo e marque os critérios cumpridos. Você pode refazer as questões com crédito parcial ou incorretas.
+
+O **Treino de doses** permite praticar a conferência de cetamina e rocurônio ou taxas horárias de fentanil e midazolam. O treino de infusões é independente da simulação. Em modo difícil, **Estudar** e **Histórico** pedem para encerrar a tentativa em andamento antes de abrir a revisão.
+
+### Pontuação e histórico
+
+A partida começa com zero pontos. Em **Configurações**, escolha o ganho por etapa correta e o desconto por erro (1 a 50 pontos cada, padrão de 10) e o limite de 1 a 20 erros (padrão de 5). O limite considera erros acumulados. O saldo pode ser negativo. Repetições sem avanço e comandos desconhecidos não rendem pontos. O Game Over, o esgotamento do prazo e o resgate pela equipe são resultados distintos.
+
+O índice de 0 a 100 para o melhor resultado de cada caso é o saldo dividido pelos pontos ganhos, expresso em percentual com mínimo zero. O histórico mostra também a proporção de acertos entre as decisões classificadas como certas ou erradas. Compare pontos absolutos apenas em casos e configurações equivalentes.
+
+**Registro** mostra a partida atual. **Histórico** reúne as partidas anteriores, inclusive as interrompidas, com filtro por caso, detalhes e ajustes usados. Cada decisão salva a tentativa localmente. As respostas dos quizzes concluídos ficam em **Histórico de quizzes**. Não digite dados reais de pacientes. A versão anterior guardava apenas o melhor índice por caso. Não é possível reconstruir suas decisões anteriores.
+
+O melhor resultado por caso fica no armazenamento do navegador quando permitido. Ao abrir arquivos locais, a persistência pode variar com o navegador e o caminho do arquivo. Não há envio dos registros para servidor. Limpar os dados do navegador pode apagar os resultados. Som, curvas, ilustrações e cenário funcionam offline. Os links de referência precisam de internet.
 
 ## Escopo e limites
 
@@ -40,11 +56,13 @@ O cenário é uma imagem fixa original gerada para o projeto, com camadas gráfi
 
 O modelo é discreto, com valores ilustrativos e limites didáticos. Não prevê respostas fisiológicas reais. O ventilador simplifica VCV e usa peso ideal igual ao peso informado. Não calcula pressões, complacência ou gasometria. A titulação de FiO₂ e as metas são específicas do jogo. O monitor simula pequenas oscilações de FC, SpO₂, FR espontânea e EtCO₂ e renova a PA a cada 30 segundos. As oscilações não mudam a pontuação. A frequência controlada não oscila e os sinais ausentes continuam ausentes.
 
-As ordens e concentrações fixas são exemplos para os pesos dos roteiros, sem ajuste individual. Não há diluição, cálculo das infusões de manutenção, paradas cardíacas ou vias aéreas neonatais. As decisões pressupõem equipe experiente e protocolo local. Os tempos de ação farmacológica são comprimidos.
+As ordens e concentrações fixas são exemplos para os pesos dos roteiros, sem ajuste individual. As partidas não simulam diluição, cálculo de infusões de manutenção, paradas cardíacas ou vias aéreas neonatais. As decisões pressupõem equipe experiente e protocolo local. Os tempos de ação farmacológica são comprimidos.
 
 ## Desenvolvimento
 
 - **cases.js** contém os roteiros e achados na admissão.
+- **study.js** e **questions.js** contêm o fluxo interativo, exercícios e quiz.
+- **scoring.js** e **review.js** classificam as condutas e organizam as partidas no navegador.
 - **training.js** contém os cálculos, os relógios e as variações do monitor.
 - **commands.js** interpreta ordens e separa achados clínicos das dicas.
 - **airway.js** e **tray.js** desenham os marcos anatômicos, os instrumentos e os frascos.

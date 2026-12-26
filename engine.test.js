@@ -87,7 +87,7 @@ test('Não é possível avançar sem visão e repetir sem oxigenação',()=>{
   assert.equal(s.stage,'done');
 });
 test('Pressão e volume fora de limites, resposta à FiO₂ e ventilação minuto',()=>{
-  const s=createCase(cases[4]);
+  const s=createCase(cases[4],{maxErrors:10});
   intubate(s);
   const v={vt:7,rate:18,peep:5,oxygen:40};
   act(s,'vent',{...v,vt:10});
@@ -105,6 +105,6 @@ test('Suporte isolado ou IOT indevida não concluem o roteiro',()=>{
   for(const c of cases){
     const s=createCase(c);act(s,'exam');act(s,c.care?'iot':'support');
     assert.ok(!s.flags.plan);
-    assert.equal(s.score,90);
+    assert.equal(s.points,0);assert.equal(s.errors,1);
   }
 });

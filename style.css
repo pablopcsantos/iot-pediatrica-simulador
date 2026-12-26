@@ -245,3 +245,75 @@ input[type=number],input[type=text]{font:inherit;font-size:16px;cursor:text;bord
   nav button{font-size:10px}
   .brand{font-size:16px}
 }
+
+/* Study and case review */
+dialog.review{width:min(680px,95vw)}
+.studyNav{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:18px}
+.studyNav .chart{flex:1 1 auto;white-space:nowrap}
+.review .row select{max-width:71%}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:16px}
+.stats div{background:#122b3d;padding:14px 6px;border-radius:10px;text-align:center}
+.stats strong,.round b{display:block}
+.stats strong{font-size:22px;letter-spacing:-.5px;color:var(--mint)}
+.round span:first-child{flex:1}
+.round span:nth-child(2){font-size:12px;color:#b8e8e4}
+.round b{margin:4px 0}
+.decisions li{padding-bottom:14px}
+.decisions li p,.note p{margin:6px 0}
+.decisions .row{flex-wrap:wrap;gap:5px;font-size:13px}
+.decisions small{font-variant-numeric:tabular-nums}
+.positive{color:var(--mint)}
+.quiz h2{font-size:19px;line-height:1.45;margin-bottom:16px}
+.quiz .choice{font-size:14px;line-height:1.5}
+.quiz .choice input{flex-shrink:0}
+.quiz .choice b{color:var(--mint)}
+.quiz progress{accent-color:var(--mint);width:100%;height:8px;display:block;margin:10px 0 20px}
+textarea{display:block;width:100%;font:15px/1.5 Inter,sans-serif;color:inherit;resize:vertical;border:1px solid #44637a;border-radius:10px;padding:14px;margin:10px 0;background:#081522}
+.written{white-space:pre-wrap;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:bold;line-height:1.5;padding:16px 4px}
+details{border-top:1px solid var(--line)}
+.diagram{max-width:680px;margin:auto;text-align:center}
+.step,.decision{width:100%;display:flex;flex-direction:column;padding:14px 18px;gap:5px;line-height:1.5;background:#122e42;border:1px solid #3d637e;border-radius:12px;font-size:14px}
+.step b{color:#80e5ff}
+.step span{color:#e1eaf1;font-size:13px}
+.decision{color:#8ef9e6;background:#0c403f;border-color:#499b90;font-weight:bold}
+.down{font-size:21px;color:var(--mint);padding:4px}
+.fork{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fork>div{display:flex;flex-direction:column}
+.fork strong{padding:10px 0;color:var(--mint)}
+.fork .step{flex:1}
+.fork>div+div .step{background:#392b29;border-color:#8a624b}
+.fork>div+div b,.fork>div+div strong{color:#ffca95}
+.step:hover,.fork>div+div .step:hover{border-color:var(--mint);background:#19504e}
+.scoreboard{font-size:12px;background:#081727ef;color:#ccf9f7;font-weight:bold;border-radius:10px;border:1px solid #517483;padding:9px 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(min-width:761px){
+  #tools{display:grid;grid-template-columns:auto auto;gap:8px}
+  .scoreboard{grid-column:1/-1;text-align:center}
+  .hard #tools button{grid-column:1/-1}
+}
+@media(max-width:1160px){
+  nav svg{display:none}
+}
+@media(max-width:850px){
+  nav button{padding:0 4px;font-size:11px}
+}
+@media(max-width:760px){
+  nav{overflow-x:auto;justify-content:safe space-evenly}
+  nav button{font-size:10px;padding:0 3px;flex-shrink:0}
+  .scoreboard{font-size:10px;padding:7px 5px}
+  .studyNav{display:grid;grid-template-columns:1fr 1fr}
+  .studyNav .chart{font-size:12px;padding:11px 4px}
+  .stats strong{font-size:17px}
+  .stats small{font-size:10px}
+  .fork{gap:6px}
+  .step,.decision{padding:10px 8px;font-size:13px}
+  .step span{font-size:12px}
+  .quiz h2{font-size:16px}
+  .review .choice{padding:11px 8px;gap:8px}
+}
+@media(max-height:690px) and (min-width:761px){
+  .scoreboard{position:absolute;right:0;bottom:0;width:var(--panel);padding:7px 0}
+  #tools{padding-bottom:37px}
+  #tools button{padding:6px 13px}
+  .metric,.metric:nth-child(n+5){height:42px}
+}

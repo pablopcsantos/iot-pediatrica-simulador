@@ -1,5 +1,9 @@
 'use strict';
 const references=[
+  ['HU-UFGD · Intubação em sequência rápida em pediatria, versão 1 de 2024, pp. 6–7','https://www.gov.br/hubrasil/pt-br/hospitais-universitarios/regiao-centro-oeste/hu-ufgd/acesso-a-informacao/pops-protocolos-e-processos/gad/prt-utip-004-intubacao-em-sequencia-rapida-em-pediatria-v1-1.pdf'],
+  ['SBA · Via aérea difícil em pediatria, 2024','https://doi.org/10.1016/j.bjane.2023.12.002'],
+  ['Nationwide Children’s · Sequência rápida e sedoanalgesia pós-IOT','https://www.nationwidechildrens.org/-/media/nch/for-medical-professionals/clinical-pathways/rsi-pias_pathway.ashx'],
+  ['Conway et al. · Cetamina e eventos hemodinâmicos','https://pubmed.ncbi.nlm.nih.gov/32317603/'],
   ['RCH · Lâminas e posição na valécula','https://www.rch.org.au/trauma-service/manual/airway-management/'],
   ['RCH · Apresentação de cetamina','https://pig.rch.org.au/pages/ketamine'],
   ['RCH · Apresentação de rocurônio','https://pig.rch.org.au/pages/rocuronium-bromide'],
@@ -51,6 +55,7 @@ function chapters(c){
      'Se houver deterioração súbita, peça ajuda, restaure a ventilação e procure causas pelo DOPES. Verifique deslocamento, obstrução, pneumotórax, equipamento e, por fim, distensão gástrica, empilhamento de ciclos e sedação.'],
     ['Fontes e limites',flow([['guide','Estudar'],['team','Supervisão'],['steth','Praticar']]),
      'Protótipo para estudantes. Os casos são fictícios. Manequim único, eventos, sinais vitais, tempo e pontuação são simplificações. Não use para decidir condutas em pacientes. O conteúdo ainda requer revisão por especialistas e prática presencial supervisionada.',
+     'As ordens de cetamina e rocurônio foram escolhidas para exercícios de cálculo dentro das faixas do RCH e do HU-UFGD. As faixas diferem entre instituições. A versão do HU-UFGD consultada previa revisão em setembro de 2026. No treino de infusões, as taxas usam a tabela do Nationwide Children’s e as concentrações finais são fictícias.',
      references.map(([title,url])=>'<a href="'+url+'" rel="noopener noreferrer" target="_blank">'+title+' ↗</a>').join('')]
   ];
 }

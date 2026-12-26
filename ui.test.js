@@ -7,11 +7,11 @@ const vm=require('node:vm');
 const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
 const html=read('index.html');
-function controller(){
+function controller(saved={}){
   const nodes={};
   const checked=[],events={};
   let time=0;
-  const saved={};
+  const storage={get length(){return Object.keys(saved).length;},key(i){return Object.keys(saved)[i];},setItem(k,v){saved[k]=v;},getItem(k){return saved[k];}};
   const document={
     addEventListener(key,fn){events[key]=fn;},
     body:{classList:{toggle(){}}},
@@ -23,7 +23,7 @@ function controller(){
       getBoundingClientRect(){return {top:100,bottom:60};},
       showModal(){this.open=true;},close(){this.open=false;}};
   }
-  const context=vm.createContext({document,performance:{now:()=>time},localStorage:{setItem(k,v){saved[k]=v;},getItem(k){return saved[k];}},requestAnimationFrame(){},setInterval(){}});
+  const context=vm.createContext({document,performance:{now:()=>time},localStorage:storage,requestAnimationFrame(){},setInterval(){}});
   for(const [,file] of html.matchAll(/script defer src="([^"]+)"/g)){
     vm.runInContext(read(file),context,{filename:file});
   }
@@ -118,4 +118,89 @@ test('Modo difícil até o final, sem atalhos, alternativas, dicas ou vazamento 
   click('act:vent');cmd('reavaliar e concluir');
   assert.match(nodes.modal.innerHTML,/100 \/ 100/);
   assert.match(nodes.modal.innerHTML,/1,92 mL/);
+});
+test('Game Over configurável, saldo, histórico persistente e fim sem salvar vitória',()=>{
+  const {nodes,click,submit,saved,context}=controller();
+  click('settings');
+  nodes.timed={checked:false};
+  for(const [id,value] of Object.entries({reward:7,penalty:12,maxErrors:2}))nodes[id]={value:String(value)};
+  submit('preferences',{elements:{mode:{value:'easy'}}});
+  click('tab:2','act:bag','act:bag','act:prep','act:prep');
+  assert.match(nodes.modal.innerHTML,/Game Over/);
+  assert.ok(!saved['iot-v1']);
+  assert.equal(vm.runInContext('s.points',context),-17);
+  const log=JSON.parse(saved[Object.keys(saved).find(k=>k.startsWith('iot-round'))]).log;
+  assert.deepEqual(log.map(e=>e.outcome),['right','neutral','wrong','wrong']);
+  const reload=controller(saved);
+  reload.click('archive','round:0');
+  assert.match(reload.nodes.modal.innerHTML,/Game Over/);
+  assert.match(reload.nodes.modal.innerHTML,/Limite de erros 2/);
+  assert.match(reload.nodes.modal.innerHTML,/Sem pontuação/);
+  assert.match(reload.nodes.modal.innerHTML,/Pré-oxigenação e checagem/);
+  reload.click('close','settings');
+  assert.match(reload.nodes.modal.innerHTML,/id="maxErrors"[^>]+value="2"/);
+});
+test('Histórico separa partidas interrompidas, prazo e conclusão, sem duplicação',()=>{
+  const {nodes,click,wait,context,saved}=controller();
+  click('tab:2','act:bag','restart','start:0');wait(91000);
+  click('cases','pick:5','tab:1','act:exam','act:support','tab:5','act:watch','tab:1','act:finish');
+  click('archive');
+  assert.match(nodes.modal.innerHTML,/Partidas 3 · Concluídas 1/);
+  for(const text of ['Interrompido','Tempo esgotado','Concluído'])assert.ok(nodes.modal.innerHTML.includes(text));
+  assert.equal(vm.runInContext('getRounds().length',context),3);
+  assert.equal(Object.keys(saved).filter(k=>k.startsWith('iot-round')).length,3);
+});
+test('Fluxograma navegável e exercícios de dose independentes da partida',()=>{
+  const {click,submit,nodes,context,wait}=controller();
+  click('guide','flowchart');
+  assert.match(nodes.modal.innerHTML,/Interromper e reoxigenar/);
+  click('chapter:3','practice');
+  submit('mathForm',{elements:{field0:{value:'12'},field1:{value:'0,24'}}});
+  assert.match(nodes.modal.innerHTML,/Cálculo correto/);
+  for(const [i,amount,volume] of [[1,19.2,1.92],[2,16,1.6],[3,.8,.8]]){
+    vm.runInContext('practiceIndex='+i+';weightIndex=2;practice()',context);
+    submit('mathForm',{elements:{field0:{value:amount},field1:{value:volume}}});
+    assert.match(nodes.modal.innerHTML,/Cálculo correto/);
+  }
+  wait(100000);click('close');
+  assert.equal(vm.runInContext('timer.elapsed+s.log.length',context),0);
+});
+test('Quatro blocos de quiz, correção, autoavaliação, revisão e persistência',()=>{
+  const {click,submit,nodes,context,saved}=controller();
+  click('guide','quiz');
+  const seen=new Set();
+  for(let group=0;group<4;group++){
+    click('beginQuiz:'+group);
+    for(let n=0;n<5;n++){
+      const q=vm.runInContext('questions[quizState.list[quizState.rows.length]]',context);
+      assert.equal(seen.has(q.question),false);seen.add(q.question);
+      if(q.choices){
+        assert.equal(q.choices.length,4);
+        submit('quizForm',{elements:{answer:{value:String(q.answer)}}});
+        assert.match(nodes.modal.innerHTML,/Acerto/);
+        click('nextQuiz');
+      }else{
+        assert.doesNotMatch(nodes.modal.innerHTML,/Resposta de referência/);
+        submit('quizForm',{elements:{answer:{value:'Minha resposta <img src=x>'}}});
+        assert.match(nodes.modal.innerHTML,/Resposta de referência/);
+        assert.doesNotMatch(nodes.modal.innerHTML,/<img src=x>/);
+        submit('rubric',{querySelectorAll:()=>q.criteria.map((_,i)=>({value:String(i)}))});
+      }
+    }
+    assert.match(nodes.modal.innerHTML,/100%/);
+    click('quiz');
+  }
+  assert.equal(seen.size,20);
+  const reload=controller(saved);
+  reload.click('archive','quizHistory','reviewQuiz:0');
+  assert.match(reload.nodes.modal.innerHTML,/5 questões/);
+});
+test('Resposta incompleta dá crédito parcial e pode ser refeita',()=>{
+  const {click,submit,nodes,context}=controller();
+  vm.runInContext('beginQuiz(1,[5])',context);
+  submit('quizForm',{elements:{answer:{value:'Conferir materiais'}}});
+  submit('rubric',{querySelectorAll:()=>[{value:'0'}]});
+  assert.match(nodes.modal.innerHTML,/33%/);
+  click('retryQuiz');
+  assert.match(nodes.modal.innerHTML,/Questão 1 de 1/);
 });

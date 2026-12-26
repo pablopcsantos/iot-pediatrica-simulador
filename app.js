@@ -12,10 +12,16 @@ let s,idx,tab,sec,chapter=0,beep=false,audio,lastBeat=0,completed={};
 try{completed=JSON.parse(localStorage.getItem('iot-v1')||'{}')||{};}catch{}
 let config=settingsFor(),timer,stamp,drug='',aim=false,visibleVitals,notice='';
 try{config=settingsFor(JSON.parse(localStorage.getItem('iot-settings')));}catch{}
+let rules=scoringRules();
+try{rules=scoringRules(JSON.parse(localStorage.getItem('iot-points')));}catch{}
 const hard=()=>config.mode==='hard';
 const paused=()=>dialog.open||s.stage==='done'||document.hidden;
 function start(i){
-  idx=i;s=createCase(cases[i]);sec=0;tab=0;drug='';aim=false;notice='';
+  if(s&&s.stage!=='done')saveRound();
+  idx=i;s=createCase(cases[i],rules);
+  s.started=Date.now();s.id=s.started+'-'+Math.random().toString(36).slice(2);
+  s.mode=config.mode;s.limit=config.limit;
+  sec=0;tab=0;drug='';aim=false;notice='';
   timer=newClock(config.limit);stamp=performance.now();
   if($('command'))$('command').value='';
   closeDialog();update();
@@ -30,12 +36,15 @@ function preferences(){
     <label class="row">Segundos por decisão<input type="number" id="seconds" required min="15" max="300" value="${config.limit||90}" ${config.limit?'':'disabled'}></label>
     <p>De 15 a 300 segundos. O tempo se renova quando você avança. Durante a laringoscopia, o limite é de até 30 segundos para a tentativa inteira. Se o tempo acabar, a equipe assume e o caso termina.</p>
     <small>Os limites são regras de treino. Diálogos e abas em segundo plano pausam o jogo.</small>
+    <h3>Pontuação e Game Over</h3>
+    ${[['reward','Pontos por acerto',50],['penalty','Desconto por erro',50],['maxErrors','Erros até o Game Over',20]].map(([k,label,max])=>`<label class="row">${label}<input type="number" id="${k}" min="1" max="${max}" required value="${rules[k]}"></label>`).join('')}
+    <p>O saldo começa em zero. Cada etapa correta pontua uma vez. Ao atingir o limite de erros acumulados, a partida termina. O fim do prazo desconta o valor de um erro e encerra a partida separadamente.</p>
     <button class="order primary" type="submit">${restarting?'Salvar e reiniciar este caso':'Salvar configurações'}</button>
     ${button('close','Cancelar','order')}</form>`,'settings');
 }
 function navigation(){
   document.body.classList.toggle('hard',hard());
-  $('navigation').innerHTML=button('home',icon('sim')+'Simulador','selected')+button('cases',icon('cases')+'Casos clínicos')+(!hard()?button('guide',icon('guide')+'Guia de IOT'):'')+button('settings',icon('settings')+'Configurações');
+  $('navigation').innerHTML=button('home',icon('sim')+'Simulador','selected')+button('cases',icon('cases')+'Casos clínicos')+(!hard()||s.stage==='done'?button('guide',icon('guide')+'Guia de IOT'):button('study',icon('guide')+'Estudar'))+button('archive',icon('history')+'Histórico')+button('settings',icon('settings')+'Configurações');
   $('options').innerHTML=ib(beep?'volume':'mute','sound',beep?'Silenciar monitor':'Ativar som do monitor')+ib('full','full','Alternar tela cheia');
   $('time').innerHTML=icon('clock',18)+'<div><small>'+(s.stage==='done'?'Total':config.limit?(s.stage==='scope'?'Tentativa':'Decisão'):'Total')+'</small><strong id="elapsed"></strong></div>'+ib('pause','pause','Pausar simulação')+ib('reset','restart','Reiniciar caso');
   paintTime();
@@ -43,7 +52,7 @@ function navigation(){
     if(!$('commandForm'))$('bar').innerHTML='<form id="commandForm"><span>Difícil</span><input type="text" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" id="command" aria-label="Conduta" placeholder="Digite sua conduta"><button type="submit">Enviar '+icon('next',18)+'</button></form>';
     if($('command'))$('command').disabled=s.stage==='done';
   }else $('bar').innerHTML=shortcuts.map(([i,name],k)=>button('tab:'+(k+1),icon(i,26)+'<span>'+name+'</span><kbd>'+(k+1)+'</kbd>',(tab===k+1?'active ':'')+(k===6&&!s.flags.confirmed?'idle':''))).join('');
-  $('tools').innerHTML=(hard()?'':button('hint',icon('tip',18)+'Dica'))+button('history',icon('history',18)+'Registro'+(s.log.length?' · '+s.log.length:''));
+  $('tools').innerHTML='<div class="scoreboard" aria-label="Pontuação">'+s.points+' pts · '+s.hits+' ✓ · '+s.errors+'/'+s.rules.maxErrors+' erros</div>'+(hard()?'':button('hint',icon('tip',18)+'Dica'))+button('history',icon('history',18)+'Registro'+(s.log.length?' · '+s.log.length:''));
 }
 function message(){
   return notice||(hard()&&s.stage!=='done'?s.log.at(-1)?.fact:s.message)||'';
@@ -72,7 +81,9 @@ function sync(){
   if(expired){
     const hint=suggest(s)[1];
     act(s,'timeout',null,sec);
-    s.message+=' À revoir par la suite — '+hint;
+    s.message+=' Para revisar — '+hint;
+    s.log.at(-1).msg=s.message;
+    saveRound();
     tab=0;update();report();return true;
   }
 }
@@ -164,21 +175,25 @@ function show(title,body,kind=''){
 }
 function closeDialog(){dialog.close();stamp=performance.now();}
 function historyList(){
-  return s.log.length?'<ol>'+s.log.slice().reverse().map(l=>'<li><small>'+clock(l.time)+' · FC '+l.v[0]+' · SpO₂ '+l.v[1]+'% '+(l.loss?' · −'+l.loss+' pontos':'')+'</small><p class="'+(l.loss?'warning':'')+'">'+(hard()&&s.stage!=='done'?l.fact:l.msg)+'</p></li>').join('')+'</ol>':'<p>Nenhuma ação registrada.</p>';
+  return storageWarning()+reviewLog(s.log,hard()&&s.stage!=='done');
 }
 function report(){
-  show(s.timeout?'Tempo esgotado':s.failed?'Resgate pela equipe':'Atendimento concluído',
-    '<div class="result">'+s.score+' / 100</div><p>'+s.c.title+' · '+clock(sec)+' · '+s.attempts+' tentativa(s) de IOT</p><h3>Discussão do caso</h3><p>'+s.c.reason+'</p><p>'+s.message+'</p>'+
+  show(s.gameOver?'Game Over':s.timeout?'Tempo esgotado':s.failed?'Resgate pela equipe':'Atendimento concluído',
+    sessionSummary(roundData())+'<p>'+s.c.title+' · '+s.attempts+' tentativa(s) de IOT · Índice '+s.score+' / 100</p>'+
+    '<div class="note '+(s.failed?'warning':'')+'">'+s.message+'</div>'+
+    '<h3>Discussão do caso</h3><p>'+s.c.reason+'</p>'+
     (s.failed?'<p class="warning">Caso não concluído. Pontos parciais.</p>':'')+
     (s.flags.gear||s.c.care&&s.c.care!=='watch'?'<h3>Conferência de doses</h3>'+(s.c.care?[s.c.care]:['induction','paralysis']).map(k=>'<p>'+calculation(s.c,k).solution+'</p>').join(''):'')+
-    '<small>A pontuação começa em 100 e desconta erros registrados. Não mede competência clínica.</small>'+
-    button('start:'+idx,'Repetir caso','order')+button('cases','Escolher outro caso','order primary')+'<h3>Revisão das decisões</h3>'+historyList(),'report');
+    '<small>O índice é o saldo dividido pelos pontos ganhos, com mínimo de zero. A pontuação mede adesão ao roteiro.</small>'+
+    button('start:'+idx,'Repetir caso','order')+button('cases','Escolher outro caso','order primary')+
+    button('archive','Histórico de partidas','order')+button('quiz','Praticar no quiz','order')+
+    '<h3>Revisão das decisões</h3>'+historyList(),'review');
 }
 function runAction(key,data){
   if(sync()||s.stage==='done')return;
   if(key==='gear'&&$('tube'))data={items:[...document.querySelectorAll('.item input:checked')].map(el=>+el.value),tube:+$('tube').value,blade:s.blade,cuff:s.cuff};
   if(key==='vent'&&$('vt'))data=ventValues();
-  const before=JSON.stringify([s.stage,s.flags,s.doses]);
+  const before=progressKey(s);
   const oldStage=s.stage;
   const attempt=key==='calculate'||key==='asthma'||key==='croup';
   const draft=attempt?{...data}:null;
@@ -188,10 +203,13 @@ function runAction(key,data){
     const shown=v=>Number.isFinite(numberInput(v))?decimal(numberInput(v)):'inválido';
     entry.msg+=' Resposta registrada para '+prescriptions[data.drug].name+' — '+shown(data.mg)+' mg e '+shown(data.ml)+' mL'+(key==='asthma'?', '+shown(data.mcg)+' µg inalados':'')+'.';
   }
+  if(key==='gear'&&data)entry.msg+=' Seleção — '+({mac:'Macintosh',miller:'Miller'}[data.blade]||'sem lâmina')+', '+({with:'com cuff',without:'sem cuff'}[data.cuff]||'tubo não selecionado')+', '+decimal(data.tube)+' mm.';
+  if(key==='vent'&&data)entry.msg+=' Parâmetros — VC '+decimal(data.vt)+' mL/kg, FR '+data.rate+', PEEP '+data.peep+', FiO₂ '+data.oxygen+'%.';
   entry.fact=observation(s,entry);
   entry.v=readings(s,sec);
+  saveRound();
   notice='';aim=false;
-  if(!s.wrong&&before!==JSON.stringify([s.stage,s.flags,s.doses])&&!(oldStage==='scope'&&s.stage==='scope'))renew(timer,s.stage);
+  if(!s.wrong&&before!==progressKey(s)&&!(oldStage==='scope'&&s.stage==='scope'))renew(timer,s.stage);
   if(s.stage==='done'){
     if(!s.failed){
       completed[idx]=Math.max(Number(completed[idx])||0,s.score);
@@ -212,7 +230,7 @@ function runAction(key,data){
 function submitCommand(raw){
   if(!hard()||s.stage==='done'||!raw.trim())return;
   const key=interpret(raw,s);
-  if(!key||key==='position'&&s.stage==='scope'||key==='pass'&&s.stage==='scope'&&!s.lifted){
+  if(!key||key==='position'&&s.stage==='scope'){
     notice=key?'Seleção anatômica pendente ou campo insuficiente.':'Comando não reconhecido. Reformule com uma única conduta curta.';
     update();return;
   }
@@ -234,7 +252,7 @@ function submitCommand(raw){
 function guide(){
   const list=chapters(s.c);
   const [title,art,...paragraphs]=list[chapter];
-  show('Guia de IOT pediátrica','<div class="book"><div>'+list.map(([name],i)=>button('chapter:'+i,pad(i+1)+'  '+name,i===chapter?'current':'')).join('')+
+  show('Guia de IOT pediátrica',studyNav()+'<div class="book"><div>'+list.map(([name],i)=>button('chapter:'+i,pad(i+1)+'  '+name,i===chapter?'current':'')).join('')+
    '</div><article><h2>'+title+'</h2><div class="illustration">'+art+'</div>'+paragraphs.map(t=>'<p>'+t+'</p>').join('')+
    (chapter<list.length-1?button('chapter:'+(chapter+1),'Próximo tópico'+icon('next',16),'order primary'):button('close','Voltar ao simulador','order primary'))+'</article></div>','guide');
 }
@@ -243,7 +261,20 @@ function handle(value){
   const c=s.c;
   if(sync())return;
   if(key==='settings')return preferences();
-  if(hard()&&['tab','hint','guide','chapter','drug'].includes(key))return;
+  if(key==='study'||(key==='archive'&&hard()&&s.stage!=='done'&&s.log.length)){
+    if(s.log.length)return show('Encerrar a partida para revisar?', '<p>No modo difícil, o estudo e a revisão detalhada ficam disponíveis fora da partida. Esta tentativa ficará registrada como interrompida.</p>'+button('leave:'+key,'Encerrar e revisar','order primary')+button('close','Retomar','order'));
+    return guide();
+  }
+  if(key==='leave'){
+    saveRound();s.stage='done';s.failed=true;s.interrupted=true;s.message='Partida interrompida para revisão.';
+    tab=0;update();return param==='archive'?archive():guide();
+  }
+  if(key==='archive'){archiveFilter=-1;archivePage=0;return archive();}
+  if(key==='page'){archivePage=n;return archive();}
+  if(key==='round')return roundDetails(n);
+  if(hard()&&['tab','hint','drug'].includes(key))return;
+  if(hard()&&s.log.length&&s.stage!=='done'&&['guide','chapter','quiz','flowchart','practice'].includes(key))return;
+  if(studyAction(key,param))return;
   if(key==='drug'){
     if(s.doses[param]){notice=s.doses[param].solution;update();return;}
     drug=param;notice='';update();return;
@@ -269,7 +300,7 @@ function handle(value){
   if(key==='pick'||key==='restart'){
     const target=key==='restart'?idx:n;
     if(!s.log.length||s.stage==='done')return start(target);
-    return show('Iniciar '+cases[target].title+'?','<p>O atendimento atual será descartado. Os resultados já concluídos serão mantidos.</p>'+button('start:'+target,'Iniciar caso','order primary')+button('close','Cancelar','order'));
+    return show('Iniciar '+cases[target].title+'?','<p>Esta tentativa será salva no histórico como interrompida.</p>'+button('start:'+target,'Iniciar caso','order primary')+button('close','Cancelar','order'));
   }
   if(key==='cases')return show('Casos clínicos','<div class="row"><span>'+Object.keys(completed).length+' de '+cases.length+' concluídos</span>'+button('pick:'+((idx+1+Math.floor(Math.random()*(cases.length-1)))%cases.length),icon('dice',18)+'Caso aleatório','chart')+'</div><div class="grid">'+cases.map((ca,i)=>button('pick:'+i,`<small>CASO ${pad(i+1)} · ${ca.level}</small><strong>${ca.title}</strong><span>${ca.name} · ${ca.age} anos · ${ca.kg} kg</span><em>${completed[i]!=null?'Concluído · '+Number(completed[i])+'/100':i===idx?'Caso atual':'Iniciar caso'} ${icon('next',15)}</em>`,'casecard '+(i===idx?'current':''))).join('')+'</div>','cases');
   if(key==='chapter'){chapter=n;return guide();}
@@ -279,7 +310,7 @@ function handle(value){
     return show('Dica do plantão','<p>'+tip+'</p>'+button('close','Voltar ao atendimento','order primary')+(step&&step!==tab?button('tab:'+step,'Abrir '+shortcuts[step-1][1],'order'):''));
   }
   if(key==='chart')return show('Prontuário de '+c.name,'<div class="tags">'+tags(c)+'</div><h3>'+c.title+'</h3><p>'+c.story+'</p><h3>Achados na admissão</h3>'+(s.flags.exam?examTable():'<p>Sem achados registrados.</p>')+'<h3>Evolução</h3><p>'+(message()||'Aguardando conduta.')+'</p><small>Paciente fictício. O mesmo manequim representa todos os casos.</small>');
-  if(key==='history')return s.stage==='done'?report():show('Registro de ações',historyList());
+  if(key==='history')return s.stage==='done'&&!s.interrupted?report():show('Registro de ações',sessionSummary(roundData())+historyList(),'review');
   if(key==='pause')return show('Simulação pausada','<p>'+c.title+' · '+clock(sec)+'</p>'+button('close','Retomar simulação','order primary')+button('restart','Reiniciar caso','order'));
   if(key==='sound'){audio??=new AudioContext();audio.resume();beep=!beep;navigation();}
   if(key==='full'){
@@ -290,7 +321,10 @@ function handle(value){
 document.addEventListener('submit',e=>{
   e.preventDefault();
   const form=e.target;
+  if(studySubmit(form))return;
   if(form.id==='preferences'){
+    rules=scoringRules({reward:$('reward')?.value,penalty:$('penalty')?.value,maxErrors:$('maxErrors')?.value});
+    try{localStorage.setItem('iot-points',JSON.stringify(rules));}catch{storageIssue=true;}
     config=settingsFor({mode:form.elements.mode.value,limit:$('timed').checked?$('seconds').value:0});
     try{localStorage.setItem('iot-settings',JSON.stringify(config));}catch{}
     start(idx);return;
@@ -302,7 +336,11 @@ document.addEventListener('submit',e=>{
     runAction(prescriptions[key].route==='IV'?'calculate':key,{drug:key,mg:$('mg').value,ml:$('ml').value,mcg:$('mcg')?.value});
   }
 });
-dialog.addEventListener('change',e=>{if(e.target.id==='timed')$('seconds').disabled=!e.target.checked;});
+dialog.addEventListener('change',e=>{
+  if(e.target.id==='practiceKg'){weightIndex=+e.target.value;practice();}
+  if(e.target.id==='practiceDrug'){practiceIndex=+e.target.value;practice();}
+  if(e.target.id==='filterCase'){archiveFilter=Number(e.target.value);archivePage=0;archive();}
+  if(e.target.id==='timed')$('seconds').disabled=!e.target.checked;});
 dialog.addEventListener('close',()=>{stamp=performance.now();});
 document.addEventListener('visibilitychange',()=>{stamp=performance.now();});
 document.addEventListener('click',e=>{

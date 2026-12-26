@@ -1,5 +1,6 @@
 'use strict';
 const doseEngine=typeof module!=='undefined'?require('./training'):{calculation,checkDose,prescriptions};
+const scoring=typeof module!=='undefined'?require('./scoring'):{scoringRules,progressKey,grade};
 const materials = [
   'Bolsa, máscara, O₂ e reservatório', 'Aspirador testado e sondas',
   'Videolaringoscópio e lâmina selecionada', 'Tubos, guia e reservas ±0,5 mm',
@@ -13,8 +14,8 @@ const plans = {
 };
 const targetRate = c => c.age===2 ? 24 : c.age===4 ? 20 : 18;
 const tubeSize = c => c.age===2 ? 3.5 : 3.5+c.age/4;
-function createCase(c) {
-  return {c, v:[...c.vitals], log:[], score:100, attempts:0, gear:[], tube:0, blade:'', cuff:'', doses:{},
+function createCase(c,rules) {
+  return {c, v:[...c.vitals], log:[], score:0, hits:0, errors:0, points:0, credited:[], rules:scoring.scoringRules(rules), attempts:0, gear:[], tube:0, blade:'', cuff:'', doses:{},
     stage:'initial', flags:{}, message:'', wrong:false, vent:null};
 }
 function suggest(s) {
@@ -45,11 +46,13 @@ function suggest(s) {
 function act(s, action, data, time=0) {
   if(s.stage==='done') return;
   const {c,v,flags:f}=s;
+  const before=scoring.progressKey(s);
   const record=(msg,loss=0)=>{
     s.message=msg;
     s.wrong=loss>0;
-    s.score=Math.max(0,s.score-loss);
-    s.log.push({msg,loss,time,action,v:[...s.v]});
+    const entry={msg,loss,time,action,v:[...s.v]};
+    scoring.grade(s,entry,before,data?.drug);
+    s.log.push(entry);
     return s;
   };
   function error(msg,loss=5){
@@ -137,7 +140,7 @@ function act(s, action, data, time=0) {
   }
   if(Object.hasOwn(plans,action)){
     if(!c.care||c.care!==action) return error('Conduta isolada inadequada para o quadro. Reavalie a via aérea e a causa provável.');
-    if(!f.exam) return error('Confira os achados clínicos para selecionar o tratamento.');
+    if(!f.exam||!f.plan) return error('Confira o exame e defina a estratégia de suporte antes de selecionar o tratamento.');
     if(f.care)return record('Conduta já instituída. Sem repetição de dose.');
     if(action!=='watch'){
       const problem=doseEngine.checkDose(c,action,data);
